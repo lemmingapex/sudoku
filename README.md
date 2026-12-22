@@ -1,2 +1,31 @@
 # sudoku
-sudoku
+
+A sudoku game that runs entirely in the browser. No build step and no dependencies.
+
+**Play:** https://lemmingapex.github.io/sudoku/
+
+- Four difficulty levels. Puzzles are generated on the spot, always have exactly one solution, and never need guessing.
+- Notes, undo/redo, hints that explain themselves, and optional mistake checking.
+- Your game and best times are saved in the browser. Times only count when you use no hints.
+- Works with touch, mouse or keyboard, in light and dark mode.
+
+## Difficulty
+
+| Level | Clues | What it takes |
+| --- | --- | --- |
+| Easy | 40 | Singles |
+| Medium | 31 | Singles |
+| Hard | about 25 | Locked candidates or naked pairs |
+| Expert | about 25 | Hidden pairs, naked triples, X-wings or XY-wings |
+
+## Development
+
+Open `index.html` in a browser to play locally. Run the engine tests with `node --test`.
+
+- `engine.js`: generating, solving and grading puzzles
+- `game.js`: the interface
+- `style.css`: the styling
+
+## Deployment
+
+GitHub Pages serves the repository root: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.

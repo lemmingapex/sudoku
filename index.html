@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A sudoku game with four difficulty levels, notes, hints and autosave.">
+  <title>Sudoku</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5f5b'/%3E%3Cpath d='M12 5v22M20 5v22M5 12h22M5 20h22' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game">
+    <header class="top">
+      <h1>Sudoku</h1>
+      <span id="difficulty" class="difficulty"></span>
+      <button id="pause" class="timer" type="button" aria-label="Pause">
+        <span id="time">0:00</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="pause-icon" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>
+      </button>
+    </header>
+
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+      <button id="resume" class="cover" type="button" hidden>Paused. Tap to resume</button>
+    </div>
+
+    <section class="controls" aria-label="Controls">
+      <p id="message" class="message" role="status"></p>
+      <div class="actions">
+        <button id="undo" type="button">Undo</button>
+        <button id="redo" type="button">Redo</button>
+        <button id="erase" type="button">Erase</button>
+        <button id="notes" type="button" aria-pressed="false">Notes</button>
+        <button id="hint" type="button">Hint</button>
+      </div>
+      <div id="pad" class="pad"></div>
+      <label class="toggle"><input id="mistakes" type="checkbox"> Show mistakes as I play</label>
+      <button id="new" class="primary" type="button">New game</button>
+      <details class="keys">
+        <summary>Keyboard shortcuts</summary>
+        <dl>
+          <div><dt>Arrows</dt><dd>Move</dd></div>
+          <div><dt>1–9</dt><dd>Enter a digit</dd></div>
+          <div><dt>Shift + 1–9</dt><dd>Toggle a note</dd></div>
+          <div><dt>Backspace</dt><dd>Erase</dd></div>
+          <div><dt>N</dt><dd>Notes mode</dd></div>
+          <div><dt>H</dt><dd>Hint</dd></div>
+          <div><dt>P</dt><dd>Pause</dd></div>
+          <div><dt>Ctrl/⌘ + Z</dt><dd>Undo (add Shift to redo)</dd></div>
+        </dl>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <form method="dialog">
+      <h2 id="new-title">New game</h2>
+      <p id="new-note" class="dialog-note"></p>
+      <div id="levels" class="levels"></div>
+      <button id="cancel" type="submit" value="">Cancel</button>
+    </form>
+  </dialog>
+
+  <noscript>This game needs JavaScript.</noscript>
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
