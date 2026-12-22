@@ -6,6 +6,7 @@ A sudoku game that runs entirely in the browser. No build step and no dependenci
 
 - Four difficulty levels. Puzzles are generated on the spot, always have exactly one solution, and never need guessing.
 - Notes, one-tap filling of all candidates, undo/redo, hints that name the technique and show it on the board, and optional mistake checking.
+- Hold a number to lock it, then tap cells to fill it in. Double-tap a cell with one note left to fill in that digit.
 - Restart the current puzzle from the New game menu.
 - Share a puzzle with a link. The link holds the puzzle itself, so it always opens the same one.
 - Your game and best times are saved in the browser. Times only count when you use no hints and haven't restarted the puzzle.

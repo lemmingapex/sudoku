@@ -39,6 +39,7 @@
   let selected = 40;
   let notesMode = false;
   let paused = false;
+  let locked = 0; // digit that cell taps place, or 0
   let hintPlan = null; // { steps, single, shown, ownNotes }; see hint()
 
   const save = () => store.set('game', game);
@@ -68,6 +69,7 @@
     paused = false;
     selected = puzzle.indexOf(0);
     hintPlan = null;
+    locked = 0;
     save();
     say('');
     render();
@@ -84,6 +86,7 @@
     redoStack = [];
     change();
     refreshHint(before.values);
+    releaseIfUsedUp();
     checkFinished();
     save();
     render();
@@ -98,6 +101,7 @@
     game.notes = state.notes;
     selected = state.selected;
     refreshHint(before.values);
+    releaseIfUsedUp();
     save();
     render();
   }
@@ -129,6 +133,23 @@
       game.values[selected] = 0;
       game.notes[selected] = 0;
     });
+  }
+
+  // ---- Number lock --------------------------------------------------------
+
+  // With a digit locked, tapping empty cells places it (or notes it, in notes
+  // mode) without going back to the number buttons.
+  const countLeft = (digit) => Math.max(0, 9 - game.values.filter((v) => v === digit).length);
+
+  function setLock(digit) {
+    if (!canPlay() || (digit && !countLeft(digit))) return;
+    locked = digit;
+    if (!activeStep()) say(digit ? `${digit} is locked. Tap cells to fill it in.` : '');
+    render();
+  }
+
+  function releaseIfUsedUp() {
+    if (locked && !countLeft(locked)) locked = 0;
   }
 
   // Notes every digit that still fits in each empty cell, going by the digits
@@ -232,6 +253,7 @@
       return;
     }
     game.done = true;
+    locked = 0;
     const time = formatTime(game.seconds);
     const { label } = S.DIFFICULTIES[game.difficulty];
     if (game.hints) {
@@ -285,7 +307,7 @@
         cell.type = 'button';
         cell.setAttribute('role', 'gridcell');
         cell.style.setProperty('--d', r + c);
-        cell.addEventListener('click', () => select(index));
+        cell.addEventListener('click', () => tapCell(index));
         row.append(cell);
         cells.push(cell);
       }
@@ -294,7 +316,7 @@
     for (const d of DIGITS) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.addEventListener('click', () => enter(d, notesMode));
+      onPress(button, () => tapDigit(d), () => setLock(locked === d ? 0 : d));
       $('pad').append(button);
       padButtons.push(button);
     }
@@ -352,7 +374,7 @@
   }
 
   function render() {
-    const active = game.values[selected];
+    const active = locked || game.values[selected];
     const bad = S.conflicts(game.values);
     // Clues are always right, so only the player's own digits get marked.
     const isBad = (i) => !game.puzzle[i] && (
@@ -364,11 +386,12 @@
     const playable = canPlay();
     padButtons.forEach((button, k) => {
       const d = k + 1;
-      const left = Math.max(0, 9 - game.values.filter((v) => v === d).length);
+      const left = countLeft(d);
       const count = document.createElement('small');
       count.textContent = left;
       button.replaceChildren(String(d), count);
       button.setAttribute('aria-label', `${d}, ${left} left`);
+      button.setAttribute('aria-pressed', d === locked);
       button.disabled = !playable || left === 0;
     });
 
@@ -398,6 +421,63 @@
   }
 
   // ---- Input --------------------------------------------------------------
+
+  const HOLD_MS = 400;
+  const DOUBLE_TAP_MS = 350;
+
+  // Tells a press-and-hold apart from a tap. The click that some browsers
+  // send when a hold ends is ignored.
+  function onPress(button, tap, hold) {
+    let timer;
+    let held = false;
+    const cancel = () => clearTimeout(timer);
+    button.addEventListener('pointerdown', (event) => {
+      cancel();
+      held = false;
+      if (event.button !== 0) return;
+      timer = setTimeout(() => {
+        held = true;
+        // Browsers refuse to vibrate before the first tap on the page.
+        if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(10);
+        hold();
+      }, HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      button.addEventListener(type, cancel);
+    }
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      const ignore = held && event.detail !== 0; // detail is 0 for the keyboard
+      held = false;
+      if (!ignore) tap();
+    });
+  }
+
+  function tapDigit(digit) {
+    if (locked) setLock(locked === digit ? 0 : digit);
+    else enter(digit, notesMode);
+  }
+
+  let lastTap = { index: -1, time: 0 };
+
+  function tapCell(index) {
+    const now = performance.now();
+    const isDouble = lastTap.index === index && now - lastTap.time < DOUBLE_TAP_MS;
+    lastTap = { index: isDouble ? -1 : index, time: now };
+    select(index);
+    if (!canPlay()) return;
+
+    const value = game.values[index];
+    if (locked) {
+      if (!value) {
+        // A quick second tap would take a note straight back out again.
+        if (!isDouble) enter(locked, notesMode);
+      } else if (value !== locked) setLock(value);
+      return;
+    }
+    const onlyNote = DIGITS.find((d) => game.notes[index] === S.bit(d));
+    if (isDouble && !value && onlyNote) enter(onlyNote, false);
+  }
 
   const MOVES = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
@@ -432,6 +512,8 @@
       enter(Number(digit[1]), true);
     } else if (key === 'backspace' || key === 'delete' || key === '0') {
       erase();
+    } else if (key === 'escape' && locked) {
+      setLock(0);
     } else if (key === 'n') {
       toggleNotes();
     } else if (key === 'f') {

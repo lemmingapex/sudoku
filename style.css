@@ -200,6 +200,14 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   padding: 6px 2px;
 }
 .pad button { display: grid; place-items: center; font-size: 1.5rem; line-height: 1.1; min-height: 54px; }
+.pad button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pad button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px var(--same);
+}
+.pad button[aria-pressed="true"] small { color: inherit; }
 .pad small { font-size: 0.75rem; color: var(--muted); }
 
 .actions button[aria-pressed="true"] {
@@ -211,7 +219,7 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 
 @media (hover: hover) {
   .actions button:not(:disabled):not([aria-pressed="true"]):hover,
-  .pad button:not(:disabled):hover,
+  .pad button:not(:disabled):not([aria-pressed="true"]):hover,
   .levels button:hover, #share:hover, #restart:hover, #cancel:hover { border-color: var(--accent); }
   .primary:hover { filter: brightness(1.1); }
 }
@@ -250,7 +258,11 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 }
 @media (min-width: 800px) { .actions svg { display: none; } }
 
-@media (hover: none) { .keys { display: none; } }
+.touch-tips { display: none; }
+@media (hover: none) {
+  .keyboard-tips { display: none; }
+  .touch-tips { display: block; }
+}
 
 /* ---- New game dialog ---- */
 
