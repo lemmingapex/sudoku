@@ -32,17 +32,16 @@
   );
   const PEER_SETS = PEERS.map((p) => new Set(p));
 
-  // Every ordered (box, line) and (line, box) pair that overlaps, split into
-  // the shared cells and the cells belonging to only one side.
+  const KINDS = ['row', 'column', 'box'];
+  const kindOf = (u) => KINDS[Math.floor(u / 9)];
+
+  // Every box and line that overlap, in both directions: when a digit's only
+  // places in `from` are shared with `to`, the rest of `to` can't have it.
   const OVERLAPS = [];
-  for (const box of BOXES) {
-    for (const line of [...ROWS, ...COLS]) {
-      const shared = box.filter((i) => line.includes(i));
-      if (!shared.length) continue;
-      const boxOnly = box.filter((i) => !shared.includes(i));
-      const lineOnly = line.filter((i) => !shared.includes(i));
-      OVERLAPS.push({ shared, from: boxOnly, to: lineOnly });
-      OVERLAPS.push({ shared, from: lineOnly, to: boxOnly });
+  for (let box = 18; box < 27; box++) {
+    for (let line = 0; line < 18; line++) {
+      if (!UNITS[box].some((i) => UNITS[line].includes(i))) continue;
+      OVERLAPS.push({ from: box, to: line }, { from: line, to: box });
     }
   }
 
@@ -144,70 +143,104 @@
     return null;
   }
 
-  // Clears `mask` from the given cells; reports whether anything changed.
-  function eliminate(cand, cells, mask) {
-    let changed = false;
-    for (const i of cells) {
-      if (cand[i] & mask) {
-        cand[i] &= ~mask;
-        changed = true;
-      }
-    }
-    return changed;
-  }
+  const without = (cells, excluded) => cells.filter((i) => !excluded.includes(i));
+
+  // Each finder below looks for one pattern and returns a step, or null:
+  //   name     technique name
+  //   cells    the cells that form the pattern
+  //   digits   mask of the digits the pattern is about
+  //   targets  cells that lose the candidates in `remove`
+  //   needs    [cell, mask] pairs: candidates that had to be gone already for
+  //            the pattern to hold, used to trace which steps depend on which
+  // plus whatever else is needed to describe it. Patterns that would not
+  // remove anything are skipped.
+  const removesAny = (cand, targets, mask) => targets.some((i) => cand[i] & mask);
+  const absent = (cells, mask) => cells.map((i) => [i, mask]);
+  const onlyThese = (cand, cells) => cells.map((i) => [i, ALL & ~cand[i]]);
 
   function lockedCandidates(cand) {
-    for (const { shared, from, to } of OVERLAPS) {
+    for (const { from, to } of OVERLAPS) {
+      const shared = UNITS[from].filter((i) => UNITS[to].includes(i));
       let mask = 0;
       for (const i of shared) mask |= cand[i];
-      for (const i of from) mask &= ~cand[i];
-      if (mask && eliminate(cand, to, mask)) return true;
+      for (const i of UNITS[from]) if (!shared.includes(i)) mask &= ~cand[i];
+      const targets = without(UNITS[to], shared);
+      for (let d = 1; d <= 9; d++) {
+        if (!(mask & bit(d)) || !removesAny(cand, targets, bit(d))) continue;
+        const cells = shared.filter((i) => cand[i] & bit(d));
+        return {
+          name: 'Locked candidates', cells, digits: bit(d), targets, remove: bit(d),
+          needs: absent(without(UNITS[from], cells), bit(d)),
+          kind: kindOf(from), otherKind: kindOf(to),
+        };
+      }
     }
-    return false;
+    return null;
   }
 
   function nakedSubset(cand, n) {
-    for (const unit of UNITS) {
-      const cells = unit.filter((i) => cand[i] && popcount(cand[i]) <= n);
-      for (const combo of combinations(cells, n)) {
-        const mask = combo.reduce((m, i) => m | cand[i], 0);
-        if (popcount(mask) !== n) continue;
-        if (eliminate(cand, unit.filter((i) => !combo.includes(i)), mask)) return true;
+    for (let u = 0; u < 27; u++) {
+      const options = UNITS[u].filter((i) => cand[i] && popcount(cand[i]) <= n);
+      for (const cells of combinations(options, n)) {
+        const digits = cells.reduce((m, i) => m | cand[i], 0);
+        if (popcount(digits) !== n) continue;
+        const targets = without(UNITS[u], cells);
+        if (!removesAny(cand, targets, digits)) continue;
+        return {
+          name: n === 2 ? 'Naked pair' : 'Naked triple', cells, digits, targets, remove: digits,
+          needs: onlyThese(cand, cells), kind: kindOf(u),
+        };
       }
     }
-    return false;
+    return null;
   }
 
   function hiddenPair(cand) {
-    for (const unit of UNITS) {
+    for (let u = 0; u < 27; u++) {
       const places = [];
       for (let d = 1; d <= 9; d++) {
-        const cells = unit.filter((i) => cand[i] & bit(d));
+        const cells = UNITS[u].filter((i) => cand[i] & bit(d));
         if (cells.length === 2) places.push({ d, cells });
       }
       for (const [a, b] of combinations(places, 2)) {
-        if (a.cells[0] !== b.cells[0] || a.cells[1] !== b.cells[1]) continue;
-        if (eliminate(cand, a.cells, ALL & ~(bit(a.d) | bit(b.d)))) return true;
+        const { cells } = a;
+        if (cells[0] !== b.cells[0] || cells[1] !== b.cells[1]) continue;
+        const digits = bit(a.d) | bit(b.d);
+        if (!removesAny(cand, cells, ALL & ~digits)) continue;
+        return {
+          name: 'Hidden pair', cells, digits, targets: cells, remove: ALL & ~digits,
+          needs: absent(without(UNITS[u], cells), digits), kind: kindOf(u),
+        };
       }
     }
-    return false;
+    return null;
   }
 
   function xWing(cand) {
-    for (const [lines, crossOf, crosses] of [[ROWS, colOf, COLS], [COLS, rowOf, ROWS]]) {
+    for (const [lines, crossOf, crosses, kind, otherKind] of [
+      [ROWS, colOf, COLS, 'row', 'column'],
+      [COLS, rowOf, ROWS, 'column', 'row'],
+    ]) {
       for (let d = 1; d <= 9; d++) {
-        const pairs = lines
-          .map((line) => line.filter((i) => cand[i] & bit(d)))
-          .filter((cells) => cells.length === 2);
+        const pairs = [];
+        for (const line of lines) {
+          const cells = line.filter((i) => cand[i] & bit(d));
+          if (cells.length === 2) pairs.push({ line, cells });
+        }
         for (const [a, b] of combinations(pairs, 2)) {
-          if (crossOf(a[0]) !== crossOf(b[0]) || crossOf(a[1]) !== crossOf(b[1])) continue;
-          const corners = [...a, ...b];
-          const targets = [...crosses[crossOf(a[0])], ...crosses[crossOf(a[1])]];
-          if (eliminate(cand, targets.filter((i) => !corners.includes(i)), bit(d))) return true;
+          const [c1, c2] = a.cells.map(crossOf);
+          if (c1 !== crossOf(b.cells[0]) || c2 !== crossOf(b.cells[1])) continue;
+          const cells = [...a.cells, ...b.cells];
+          const targets = without([...crosses[c1], ...crosses[c2]], cells);
+          if (!removesAny(cand, targets, bit(d))) continue;
+          return {
+            name: 'X-wing', cells, digits: bit(d), targets, remove: bit(d),
+            needs: absent(without([...a.line, ...b.line], cells), bit(d)), kind, otherKind,
+          };
         }
       }
     }
-    return false;
+    return null;
   }
 
   function xyWing(cand) {
@@ -217,23 +250,40 @@
       const wings = PEERS[pivot].filter((i) => isPair(i) && popcount(cand[i] & cand[pivot]) === 1);
       for (const [a, b] of combinations(wings, 2)) {
         const z = cand[a] & cand[b] & ~cand[pivot];
-        if (!z || (cand[a] | cand[b] | cand[pivot]) !== (cand[pivot] | z)) continue;
-        if ((cand[a] & cand[pivot]) === (cand[b] & cand[pivot])) continue;
-        if (eliminate(cand, PEERS[a].filter((i) => PEER_SETS[b].has(i)), z)) return true;
+        if (!z || (cand[a] & cand[pivot]) === (cand[b] & cand[pivot])) continue;
+        const targets = PEERS[a].filter((i) => PEER_SETS[b].has(i));
+        if (!removesAny(cand, targets, z)) continue;
+        const cells = [pivot, a, b];
+        return {
+          name: 'XY-wing', cells, digits: z, targets, remove: z,
+          needs: onlyThese(cand, cells), pivot,
+        };
       }
     }
-    return false;
+    return null;
   }
 
-  // Eliminations grouped by tier. Tier 1 is singles only, handled separately.
+  // Techniques beyond singles, easiest first. Singles are tier 1.
   const TECHNIQUES = [
-    { tier: 2, apply: lockedCandidates },
-    { tier: 2, apply: (c) => nakedSubset(c, 2) },
-    { tier: 3, apply: hiddenPair },
-    { tier: 3, apply: (c) => nakedSubset(c, 3) },
-    { tier: 3, apply: xWing },
-    { tier: 3, apply: xyWing },
+    { tier: 2, find: lockedCandidates },
+    { tier: 2, find: (c) => nakedSubset(c, 2) },
+    { tier: 3, find: hiddenPair },
+    { tier: 3, find: (c) => nakedSubset(c, 3) },
+    { tier: 3, find: xWing },
+    { tier: 3, find: xyWing },
   ];
+
+  function findStep(cand, maxTier) {
+    for (const { tier, find } of TECHNIQUES) {
+      const step = tier <= maxTier && find(cand);
+      if (step) return { ...step, tier };
+    }
+    return null;
+  }
+
+  function applyStep(cand, { targets, remove }) {
+    for (const i of targets) cand[i] &= ~remove;
+  }
 
   // Solves without guessing, using techniques up to `maxTier`. Returns the
   // hardest tier needed, or null when logic alone gets stuck. Because no step
@@ -253,11 +303,62 @@
         left--;
         continue;
       }
-      const used = TECHNIQUES.find((t) => t.tier <= maxTier && t.apply(cand));
-      if (!used) return null;
-      hardest = Math.max(hardest, used.tier);
+      const step = findStep(cand, maxTier);
+      if (!step) return null;
+      applyStep(cand, step);
+      hardest = Math.max(hardest, step.tier);
     }
     return hardest;
+  }
+
+  // Works out the next digit on a board and how to get there. Returns
+  // { steps, single }: `steps` holds only the eliminations that the single
+  // depends on, each with `before`, the candidates just before it applies.
+  // Returns null if these techniques can't find another digit.
+  function explain(board) {
+    const start = candidates(board);
+    const cand = start.slice();
+    const all = [];
+    const removedBy = new Map(); // "cell:digit" -> the step that removed it
+    const key = (i, d) => `${i}:${d}`;
+
+    let single;
+    while (!(single = findSingle(board, cand))) {
+      const step = findStep(cand, 3);
+      if (!step) return null;
+      for (const i of step.targets) {
+        for (let d = 1; d <= 9; d++) {
+          if (cand[i] & step.remove & bit(d)) removedBy.set(key(i, d), step);
+        }
+      }
+      applyStep(cand, step);
+      all.push(step);
+    }
+
+    // Trace back from the single to the steps it relies on.
+    const { index, digit, kind } = single;
+    const queue = kind === 'naked'
+      ? [[index, ALL & ~bit(digit)]]
+      : absent(without(UNITS.find((u, n) => kindOf(n) === kind && u.includes(index)), [index]), bit(digit));
+    const used = new Set();
+    while (queue.length) {
+      const [i, mask] = queue.pop();
+      for (let d = 1; d <= 9; d++) {
+        const step = mask & bit(d) && removedBy.get(key(i, d));
+        if (step && !used.has(step)) {
+          used.add(step);
+          queue.push(...step.needs);
+        }
+      }
+    }
+
+    const replay = start.slice();
+    const steps = all.filter((step) => used.has(step)).map((step) => {
+      const before = replay.slice();
+      applyStep(replay, step);
+      return { ...step, before };
+    });
+    return { steps, single };
   }
 
   // ---- Generation ---------------------------------------------------------
@@ -288,6 +389,34 @@
     }
   }
 
+  // ---- Sharing ------------------------------------------------------------
+
+  function difficultyOf(puzzle) {
+    const tier = grade(puzzle);
+    const clues = puzzle.filter(Boolean).length;
+    const options = Object.keys(DIFFICULTIES).filter((id) => DIFFICULTIES[id].tier === tier);
+    return options.find((id) => clues >= DIFFICULTIES[id].clues) || options.pop() || null;
+  }
+
+  // A share code is the puzzle's 81 digits read as one number, in base 36. It
+  // holds the puzzle itself, so links outlive any change to the generator.
+  const encodePuzzle = (puzzle) => BigInt(puzzle.join('')).toString(36);
+
+  // Returns { puzzle, solution, difficulty }, or null if the code isn't a
+  // proper puzzle that logic can solve.
+  function decodePuzzle(code) {
+    if (!/^[0-9a-z]{1,53}$/i.test(code)) return null;
+    let number = 0n;
+    for (const c of code) number = number * 36n + BigInt(parseInt(c, 36));
+    const digits = number.toString().padStart(81, '0');
+    if (digits.length > 81) return null;
+    const puzzle = [...digits].map(Number);
+    if (!puzzle.includes(0) || conflicts(puzzle).size) return null;
+    const difficulty = difficultyOf(puzzle);
+    const solution = difficulty && solve(puzzle);
+    return solution ? { puzzle, solution, difficulty } : null;
+  }
+
   // Cells whose digit is repeated in the same row, column or box.
   function conflicts(board) {
     const bad = new Set();
@@ -299,6 +428,7 @@
 
   return {
     DIFFICULTIES, PEERS, PEER_SETS, rowOf, colOf, boxOf, bit,
-    candidates, conflicts, countSolutions, solve, findSingle, grade, generate,
+    candidates, conflicts, countSolutions, solve, grade, explain, generate,
+    encodePuzzle, decodePuzzle,
   };
 });

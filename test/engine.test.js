@@ -48,3 +48,66 @@ for (const [name, { tier, clues }] of Object.entries(S.DIFFICULTIES)) {
     }
   });
 }
+
+// Plays whole games from hints alone, checking every claim against the solution.
+test('hints explain every digit without ruling out a correct one', () => {
+  const seen = new Set();
+  for (const name of Object.keys(S.DIFFICULTIES)) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { puzzle, solution } = S.generate(name, seeded(seed));
+      const board = puzzle.slice();
+      while (board.includes(0)) {
+        const plan = S.explain(board);
+        assert.ok(plan, `${name} seed ${seed}: no explanation`);
+        const cand = S.candidates(board);
+        for (const step of plan.steps) {
+          seen.add(step.name);
+          assert.deepEqual(step.before, cand);
+          for (const [i, mask] of step.needs) {
+            assert.equal(cand[i] & mask, 0, `${step.name} relies on a step that was left out`);
+          }
+          assert.ok(step.targets.some((i) => cand[i] & step.remove), `${step.name} does nothing`);
+          for (const i of step.targets) {
+            if (!board[i]) assert.equal(step.remove & S.bit(solution[i]), 0, `${step.name} is wrong`);
+            cand[i] &= ~step.remove;
+          }
+        }
+        const { index, digit, kind } = plan.single;
+        assert.equal(digit, solution[index]);
+        if (kind === 'naked') {
+          assert.equal(cand[index], S.bit(digit));
+        } else {
+          const unitOf = { row: S.rowOf, column: S.colOf, box: S.boxOf }[kind];
+          const places = cand.filter((m, i) => m & S.bit(digit) && unitOf(i) === unitOf(index));
+          assert.equal(places.length, 1);
+        }
+        board[index] = digit;
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), [
+    'Hidden pair', 'Locked candidates', 'Naked pair', 'Naked triple', 'X-wing', 'XY-wing',
+  ]);
+});
+
+test('share codes bring back the same puzzle, solution and difficulty', () => {
+  for (const name of Object.keys(S.DIFFICULTIES)) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const game = S.generate(name, seeded(seed));
+      const code = S.encodePuzzle(game.puzzle);
+      assert.match(code, /^[0-9a-z]{1,53}$/);
+      assert.deepEqual(S.decodePuzzle(code), game);
+      assert.equal(S.decodePuzzle(code.slice(0, -1)), null, 'cut short');
+    }
+  }
+});
+
+test('bad share codes are rejected', () => {
+  const { solution } = S.generate('easy', seeded(1));
+  const twice = new Array(81).fill(0);
+  twice[0] = twice[1] = 5;
+  for (const code of ['', '0', '!!', 'z'.repeat(53), 'z'.repeat(500),
+    S.encodePuzzle(solution), S.encodePuzzle(twice)]) {
+    assert.equal(S.decodePuzzle(code), null, code);
+  }
+});

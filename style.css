@@ -57,7 +57,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 /* ---- Layout: stacked on phones, side by side when there is room ---- */
 
 .game {
-  --board: min(100vw - 24px, 100dvh - 330px, 600px);
+  --board: min(100vw - 24px, 100dvh - 350px, 600px);
   --board-size: max(var(--board), 270px);
   display: grid;
   grid-template-columns: var(--board-size);
@@ -138,6 +138,9 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 .cell.bad { background: var(--bad-bg); color: var(--bad); }
 .cell.selected { background: var(--selected); color: var(--selected-ink); }
 .cell.selected.bad { color: #b3261e; }
+.cell.pattern { background: var(--same); }
+.cell.target { background: var(--peer); }
+.cell.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
 .cell:focus-visible { outline-offset: -3px; z-index: 1; }
 
 .cell-notes {
@@ -151,6 +154,8 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 }
 .selected .cell-notes { color: inherit; }
 .cell-notes .match { color: var(--accent); font-weight: 800; }
+.pattern .cell-notes { color: var(--ink); }
+.cell-notes .out { color: var(--bad); font-weight: 700; text-decoration: line-through; }
 
 .cover {
   position: absolute;
@@ -172,10 +177,12 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 .message { margin: 0; min-height: 1.4em; color: var(--muted); }
 .won .message { color: var(--accent); font-weight: 650; }
 
-.actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
 
-.actions button, .pad button, .levels button, .primary, #cancel {
+.game-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+.actions button, .pad button, .levels button, .game-buttons button, #restart, #cancel {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -190,12 +197,12 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   border-color: var(--accent);
   color: var(--on-accent);
 }
-.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.game-buttons .primary, .levels .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 @media (hover: hover) {
   .actions button:not(:disabled):not([aria-pressed="true"]):hover,
   .pad button:not(:disabled):hover,
-  .levels button:hover, #cancel:hover { border-color: var(--accent); }
+  .levels button:hover, #share:hover, #restart:hover, #cancel:hover { border-color: var(--accent); }
   .primary:hover { filter: brightness(1.1); }
 }
 
@@ -209,12 +216,11 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 .keys dd { margin: 0; text-align: right; }
 
 @media (min-width: 800px) {
-  .actions { grid-template-columns: repeat(6, 1fr); }
-  .actions button { grid-column: span 2; }
-  .actions button:nth-child(n + 4) { grid-column: span 3; }
   .pad { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .message { min-height: 2.8em; }
 }
+/* On short, wide screens keep messages at the top, where they can be seen. */
+@media (min-width: 800px) and (max-height: 600px) { .message { order: -1; } }
 @media (hover: none) { .keys { display: none; } }
 
 /* ---- New game dialog ---- */
@@ -234,4 +240,6 @@ dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
 .levels button { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
 .levels span:first-child { font-weight: 600; }
 .levels span:last-child { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+#shared-dialog button { justify-content: center; }
+#restart { width: 100%; }
 #cancel { width: 100%; background: none; border-color: transparent; }

@@ -26,17 +26,21 @@
     </div>
 
     <section class="controls" aria-label="Controls">
-      <p id="message" class="message" role="status"></p>
       <div class="actions">
         <button id="undo" type="button">Undo</button>
         <button id="redo" type="button">Redo</button>
         <button id="erase" type="button">Erase</button>
         <button id="notes" type="button" aria-pressed="false">Notes</button>
+        <button id="fill" type="button">Fill notes</button>
         <button id="hint" type="button">Hint</button>
       </div>
       <div id="pad" class="pad"></div>
+      <p id="message" class="message" role="status"></p>
       <label class="toggle"><input id="mistakes" type="checkbox"> Show mistakes as I play</label>
-      <button id="new" class="primary" type="button">New game</button>
+      <div class="game-buttons">
+        <button id="new" class="primary" type="button">New game</button>
+        <button id="share" type="button" aria-live="polite">Share puzzle</button>
+      </div>
       <details class="keys">
         <summary>Keyboard shortcuts</summary>
         <dl>
@@ -45,6 +49,7 @@
           <div><dt>Shift + 1–9</dt><dd>Toggle a note</dd></div>
           <div><dt>Backspace</dt><dd>Erase</dd></div>
           <div><dt>N</dt><dd>Notes mode</dd></div>
+          <div><dt>F</dt><dd>Fill in all candidates</dd></div>
           <div><dt>H</dt><dd>Hint</dd></div>
           <div><dt>P</dt><dd>Pause</dd></div>
           <div><dt>Ctrl/⌘ + Z</dt><dd>Undo (add Shift to redo)</dd></div>
@@ -58,7 +63,19 @@
       <h2 id="new-title">New game</h2>
       <p id="new-note" class="dialog-note"></p>
       <div id="levels" class="levels"></div>
+      <button id="restart" type="submit" value="restart">Restart this puzzle</button>
       <button id="cancel" type="submit" value="">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog id="shared-dialog" aria-labelledby="shared-title">
+    <form method="dialog">
+      <h2 id="shared-title">Open shared puzzle?</h2>
+      <p id="shared-note" class="dialog-note"></p>
+      <div class="levels">
+        <button class="primary" type="submit" value="open">Play shared puzzle</button>
+        <button type="submit" value="">Keep my game</button>
+      </div>
     </form>
   </dialog>
 

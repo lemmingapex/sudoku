@@ -39,6 +39,7 @@
   let selected = 40;
   let notesMode = false;
   let paused = false;
+  let hintPlan = null; // { steps, single, shown, ownNotes }; see hint()
 
   const save = () => store.set('game', game);
   const canPlay = () => !paused && !game.done;
@@ -51,19 +52,22 @@
     );
   }
 
-  function newGame(difficulty) {
-    const { puzzle, solution } = S.generate(difficulty);
+  const newGame = (difficulty) => startGame(S.generate(difficulty));
+
+  // `replay` marks a restarted puzzle, whose time can't count as a best.
+  function startGame({ puzzle, solution, difficulty }, replay = false) {
     game = {
       puzzle, solution, difficulty,
       values: puzzle.slice(),
       notes: new Array(81).fill(0),
-      seconds: 0, hints: 0, done: false,
+      seconds: 0, hints: 0, done: false, replay,
     };
     undoStack = [];
     redoStack = [];
     notesMode = false;
     paused = false;
     selected = puzzle.indexOf(0);
+    hintPlan = null;
     save();
     say('');
     render();
@@ -75,10 +79,11 @@
 
   // Runs a change to the board as one undoable step.
   function commit(change) {
-    undoStack.push(snapshot());
+    const before = snapshot();
+    undoStack.push(before);
     redoStack = [];
     change();
-    say('');
+    refreshHint(before.values);
     checkFinished();
     save();
     render();
@@ -86,12 +91,13 @@
 
   function travel(from, to) {
     if (!canPlay() || !from.length) return;
-    to.push(snapshot());
+    const before = snapshot();
+    to.push(before);
     const state = from.pop();
     game.values = state.values;
     game.notes = state.notes;
     selected = state.selected;
-    say('');
+    refreshHint(before.values);
     save();
     render();
   }
@@ -125,6 +131,31 @@
     });
   }
 
+  // Notes every digit that still fits in each empty cell, going by the digits
+  // on the board. Replaces existing notes, as a single undoable step.
+  function fillNotes() {
+    if (!canPlay()) return;
+    const all = S.candidates(game.values);
+    if (all.every((mask, i) => mask === game.notes[i])) return;
+    const hadNotes = game.notes.some(Boolean);
+    commit(() => { game.notes = all; });
+    if (!hintPlan) say(`Filled in all candidates.${hadNotes ? ' Undo brings back your own notes.' : ''}`);
+  }
+
+  // A hint stays up while the player edits notes, so they can act on it, but
+  // any change to the digits makes it out of date.
+  function refreshHint(previousValues) {
+    if (hintPlan && game.values.every((v, i) => v === previousValues[i])) {
+      hintPlan.ownNotes = true;
+      return;
+    }
+    hintPlan = null;
+    say('');
+  }
+
+  const activeStep = () => (hintPlan && hintPlan.shown ? hintPlan.steps[hintPlan.shown - 1] : null);
+
+  // Each press shows the next step towards a digit; the last one fills it in.
   function hint() {
     if (!canPlay()) return;
     const wrong = game.values.findIndex((v, i) => v && v !== game.solution[i]);
@@ -135,26 +166,63 @@
       return;
     }
 
-    // Prefer a cell the player could work out next, and say why.
-    const cand = S.candidates(game.values);
-    const single = S.findSingle(game.values, cand);
+    if (!hintPlan) hintPlan = { ...S.explain(game.values), shown: 0 };
+    const { steps = [], single } = hintPlan;
+    game.hints++;
+    if (hintPlan.shown < steps.length) {
+      hintPlan.shown++;
+      hintPlan.ownNotes = false;
+      say(`${describeStep(activeStep())} Press Hint for the next step.`);
+      save();
+      render();
+      $('message').scrollIntoView({ block: 'nearest' }); // small screens
+      return;
+    }
+
     let index;
     let reason;
     if (single) {
       index = single.index;
-      reason = single.kind === 'naked'
-        ? `Only ${single.digit} can go in this cell.`
-        : `This is the only place for ${single.digit} in its ${single.kind}.`;
+      const [name, why] = single.kind === 'naked'
+        ? ['Naked single', `only ${single.digit} can go in this cell.`]
+        : ['Hidden single', `this is the only place for ${single.digit} in its ${single.kind}.`];
+      reason = `${name}: ${steps.length ? 'with those digits ruled out, ' : ''}${why}`;
     } else {
       index = game.values[selected] ? game.values.indexOf(0) : selected;
-      reason = `This cell is ${game.solution[index]}. It takes more than one step to work out.`;
+      reason = `This cell is ${game.solution[index]}.`;
     }
-    game.hints++;
     commit(() => {
       selected = index;
       place(index, game.solution[index]);
     });
     if (!game.done) say(reason);
+  }
+
+  function describeStep(step) {
+    const digits = DIGITS.filter((d) => step.digits & S.bit(d));
+    const list = (word) => digits.join(', ').replace(/, (\d)$/, ` ${word} $1`);
+    const { name, kind, otherKind } = step;
+    switch (name) {
+      case 'Locked candidates':
+        return `${name}: in one ${kind}, ${digits[0]} can only go in the highlighted cells. ` +
+          `They share a ${otherKind}, so ${digits[0]} can't go anywhere else in that ${otherKind}.`;
+      case 'Naked pair':
+      case 'Naked triple':
+        return `${name}: the highlighted cells can only be ${list('or')}. ` +
+          `They use up those digits, so no other cell in their ${kind} can have them.`;
+      case 'Hidden pair':
+        return `${name}: in one ${kind}, ${list('and')} can only go in the highlighted cells, ` +
+          `so nothing else can go there.`;
+      case 'X-wing':
+        return `${name}: in two ${kind}s, ${digits[0]} can only go in the same two ${otherKind}s. ` +
+          `So ${digits[0]} can't go anywhere else in those ${otherKind}s.`;
+      case 'XY-wing':
+        return `${name}: whatever goes in row ${S.rowOf(step.pivot) + 1}, column ${S.colOf(step.pivot) + 1}, ` +
+          `one of the other two highlighted cells must be ${digits[0]}. ` +
+          `A crossed-out ${digits[0]} would block both.`;
+      default:
+        return `${name}.`;
+    }
   }
 
   function checkFinished() {
@@ -168,6 +236,10 @@
     const { label } = S.DIFFICULTIES[game.difficulty];
     if (game.hints) {
       say(`Solved in ${time} with ${game.hints} ${game.hints === 1 ? 'hint' : 'hints'}.`);
+      return;
+    }
+    if (game.replay) {
+      say(`Solved in ${time}. Restarted puzzles don't count towards best times.`);
       return;
     }
     const previous = best[game.difficulty];
@@ -231,12 +303,24 @@
   function renderCell(i, active, bad) {
     const cell = cells[i];
     const value = game.values[i];
-    const notes = DIGITS.filter((d) => game.notes[i] & S.bit(d));
+
+    // While a hint is up, its cells show every candidate, with the ones it
+    // rules out crossed off, until the player starts editing notes.
+    const step = activeStep();
+    const inPattern = Boolean(step) && step.cells.includes(i);
+    const ruledOut = step && step.targets.includes(i) ? step.before[i] & step.remove : 0;
+    const showCandidates = (inPattern || ruledOut) && !hintPlan.ownNotes;
+    const mask = showCandidates ? step.before[i] : game.notes[i];
+    const notes = DIGITS.filter((d) => mask & S.bit(d));
 
     const classes = ['cell'];
     if (game.puzzle[i]) classes.push('given');
     if (bad) classes.push('bad');
-    if (i === selected) classes.push('selected');
+    if (step) {
+      if (inPattern) classes.push('pattern');
+      else if (ruledOut) classes.push('target');
+      if (i === selected) classes.push('cursor');
+    } else if (i === selected) classes.push('selected');
     else if (active && value === active) classes.push('same');
     else if (S.PEER_SETS[selected].has(i)) classes.push('peer');
     cell.className = classes.join(' ');
@@ -244,9 +328,11 @@
     cell.setAttribute('aria-selected', i === selected);
 
     let content = value ? String(value) : 'empty';
-    if (!value && notes.length) content = `notes ${notes.join(' ')}`;
+    if (!value && notes.length) content = `${showCandidates ? 'candidates' : 'notes'} ${notes.join(' ')}`;
     if (game.puzzle[i]) content += ', given';
     if (bad) content += ', wrong';
+    if (inPattern) content += ', highlighted by hint';
+    if (ruledOut) content += `, hint rules out ${DIGITS.filter((d) => ruledOut & S.bit(d)).join(' ')}`;
     cell.setAttribute('aria-label', `Row ${S.rowOf(i) + 1}, column ${S.colOf(i) + 1}, ${content}`);
 
     if (value || !notes.length) {
@@ -258,7 +344,8 @@
     for (const d of DIGITS) {
       const note = document.createElement('span');
       if (notes.includes(d)) note.textContent = d;
-      if (d === active) note.className = 'match';
+      if (ruledOut & S.bit(d)) note.className = 'out';
+      else if (step ? inPattern && step.digits & S.bit(d) : d === active) note.className = 'match';
       grid.append(note);
     }
     cell.replaceChildren(grid);
@@ -287,7 +374,7 @@
 
     $('undo').disabled = !playable || !undoStack.length;
     $('redo').disabled = !playable || !redoStack.length;
-    $('erase').disabled = $('notes').disabled = $('hint').disabled = !playable;
+    $('erase').disabled = $('notes').disabled = $('fill').disabled = $('hint').disabled = !playable;
     $('notes').setAttribute('aria-pressed', notesMode);
     $('mistakes').checked = settings.showMistakes;
     $('difficulty').textContent = S.DIFFICULTIES[game.difficulty].label;
@@ -320,8 +407,10 @@
     render();
   }
 
+  const dialogOpen = () => $('new-dialog').open || $('shared-dialog').open;
+
   function onKey(event) {
-    if ($('new-dialog').open || event.altKey) return;
+    if (dialogOpen() || event.altKey) return;
     const key = event.key.toLowerCase();
 
     if (event.ctrlKey || event.metaKey) {
@@ -345,6 +434,8 @@
       erase();
     } else if (key === 'n') {
       toggleNotes();
+    } else if (key === 'f') {
+      fillNotes();
     } else if (key === 'h') {
       hint();
     } else if (key === 'p') {
@@ -355,9 +446,64 @@
     event.preventDefault();
   }
 
+  const inProgress = () => !game.done && game.values.some((v, i) => v !== game.puzzle[i]);
+
+  // ---- Sharing ------------------------------------------------------------
+
+  let shareTimer;
+
+  async function share() {
+    const url = `${location.href.split('#')[0]}#p=${S.encodePuzzle(game.puzzle)}`;
+    // Phones get their own share sheet; elsewhere the link is copied.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: 'Sudoku', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return; // closed without sharing
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy this link to share the puzzle:', url);
+      return;
+    }
+    $('share').textContent = 'Link copied';
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => { $('share').textContent = 'Share puzzle'; }, 2000);
+  }
+
+  // Opens the puzzle in the address bar, if any. The code is then dropped from
+  // the address so that reloading carries on with the game.
+  let sharedPuzzle = null;
+
+  function openLink() {
+    const code = /^#p=(.*)$/.exec(location.hash);
+    if (!code) return;
+    history.replaceState(null, '', location.href.split('#')[0]);
+    sharedPuzzle = S.decodePuzzle(code[1]);
+    if (!sharedPuzzle) {
+      say("That link doesn't hold a valid puzzle. It may have been cut short.");
+      return;
+    }
+    const same = sharedPuzzle.puzzle.every((v, i) => v === game.puzzle[i]);
+    if (same && !game.done) return;
+    if (!inProgress()) {
+      startGame(sharedPuzzle);
+      return;
+    }
+    if ($('new-dialog').open) $('new-dialog').close('');
+    const { label } = S.DIFFICULTIES[sharedPuzzle.difficulty];
+    $('shared-note').textContent = `Playing this puzzle (${label}) replaces your current game.`;
+    $('shared-dialog').returnValue = '';
+    if (!$('shared-dialog').open) $('shared-dialog').showModal();
+  }
+
+  // ---- New game -----------------------------------------------------------
+
   function openNewDialog() {
-    const started = !game.done && game.values.some((v, i) => v !== game.puzzle[i]);
-    $('new-note').textContent = started ? 'This replaces your current game.' : 'Choose a difficulty.';
+    $('new-note').textContent = inProgress() ? 'This replaces your current game.' : 'Choose a difficulty.';
     $('levels').replaceChildren(
       ...Object.entries(S.DIFFICULTIES).map(([id, { label }]) => {
         const button = document.createElement('button');
@@ -370,6 +516,7 @@
         return button;
       })
     );
+    $('restart').hidden = !inProgress() && !game.done && !game.notes.some(Boolean);
     $('new-dialog').returnValue = '';
     $('new-dialog').showModal();
   }
@@ -382,13 +529,19 @@
   $('redo').addEventListener('click', redo);
   $('erase').addEventListener('click', erase);
   $('notes').addEventListener('click', toggleNotes);
+  $('fill').addEventListener('click', fillNotes);
   $('hint').addEventListener('click', hint);
   $('pause').addEventListener('click', () => setPaused(!paused));
   $('resume').addEventListener('click', () => setPaused(false));
   $('new').addEventListener('click', openNewDialog);
   $('new-dialog').addEventListener('close', () => {
     const choice = $('new-dialog').returnValue;
-    if (S.DIFFICULTIES[choice]) newGame(choice);
+    if (choice === 'restart') startGame(game, true);
+    else if (S.DIFFICULTIES[choice]) newGame(choice);
+  });
+  $('share').addEventListener('click', share);
+  $('shared-dialog').addEventListener('close', () => {
+    if ($('shared-dialog').returnValue === 'open') startGame(sharedPuzzle);
   });
   $('mistakes').addEventListener('change', (event) => {
     settings.showMistakes = event.target.checked;
@@ -404,10 +557,12 @@
   } else {
     newGame('easy');
   }
+  openLink();
+  window.addEventListener('hashchange', openLink);
 
   // The clock only runs while the board is on screen and in play.
   setInterval(() => {
-    if (!canPlay() || document.hidden || $('new-dialog').open) return;
+    if (!canPlay() || document.hidden || dialogOpen()) return;
     game.seconds++;
     renderTime();
   }, 1000);
