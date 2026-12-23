@@ -6,13 +6,13 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="A sudoku game with four difficulty levels, notes, hints and autosave.">
   <title>Sudoku</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5f5b'/%3E%3Cpath d='M12 5v22M20 5v22M5 12h22M5 20h22' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%235146b0'/%3E%3Cpath d='M12 5v22M20 5v22M5 12h22M5 20h22' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="game">
     <header class="top">
-      <h1>Sudoku</h1>
+      <h1 aria-label="Sudoku"><span aria-hidden="true" style="--tint: var(--c1)">S</span><span aria-hidden="true" style="--tint: var(--c2)">u</span><span aria-hidden="true" style="--tint: var(--c3)">d</span><span aria-hidden="true" style="--tint: var(--c5)">o</span><span aria-hidden="true" style="--tint: var(--c7)">k</span><span aria-hidden="true" style="--tint: var(--c8)">u</span></h1>
       <span id="difficulty" class="difficulty"></span>
       <button id="pause" class="timer" type="button" aria-label="Pause">
         <span id="time">0:00</span>

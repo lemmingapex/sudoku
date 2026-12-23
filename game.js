@@ -40,6 +40,7 @@
   let notesMode = false;
   let paused = false;
   let locked = 0; // digit that cell taps place, or 0
+  let justPlaced = -1; // cell to animate in the next render, or -1
   let hintPlan = null; // { steps, single, shown, ownNotes }; see hint()
 
   const save = () => store.set('game', game);
@@ -110,6 +111,7 @@
 
   function place(index, digit) {
     game.values[index] = digit;
+    justPlaced = index;
     game.notes[index] = 0;
     for (const p of S.PEERS[index]) game.notes[p] &= ~S.bit(digit);
   }
@@ -316,13 +318,22 @@
     for (const d of DIGITS) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.style.setProperty('--tint', `var(--c${d})`);
       onPress(button, () => tapDigit(d), () => setLock(locked === d ? 0 : d));
       $('pad').append(button);
       padButtons.push(button);
     }
   }
 
-  function renderCell(i, active, bad) {
+  // The cells of any row, column or box that the last digit filled up.
+  function justCompleted(bad) {
+    if (justPlaced < 0) return new Set();
+    const units = [S.rowOf, S.colOf, S.boxOf].map((unitOf) =>
+      cells.map((_, i) => i).filter((i) => unitOf(i) === unitOf(justPlaced)));
+    return new Set(units.filter((unit) => unit.every((i) => game.values[i] && !bad.has(i))).flat());
+  }
+
+  function renderCell(i, active, bad, completed) {
     const cell = cells[i];
     const value = game.values[i];
 
@@ -345,6 +356,13 @@
     } else if (i === selected) classes.push('selected');
     else if (active && value === active) classes.push('same');
     else if (S.PEER_SETS[selected].has(i)) classes.push('peer');
+    if (i === justPlaced) classes.push('pop');
+    else if (completed.has(i)) {
+      classes.push('complete');
+      const distance = Math.abs(S.rowOf(i) - S.rowOf(justPlaced)) + Math.abs(S.colOf(i) - S.colOf(justPlaced));
+      cell.style.setProperty('--near', distance);
+    }
+    cell.style.setProperty('--tint', value ? `var(--c${value})` : 'transparent');
     cell.className = classes.join(' ');
     cell.tabIndex = i === selected ? 0 : -1;
     cell.setAttribute('aria-selected', i === selected);
@@ -381,14 +399,16 @@
       bad.has(i) ||
       (settings.showMistakes && game.values[i] !== 0 && game.values[i] !== game.solution[i])
     );
-    for (let i = 0; i < 81; i++) renderCell(i, active, isBad(i));
+    const completed = justCompleted(bad);
+    for (let i = 0; i < 81; i++) renderCell(i, active, isBad(i), completed);
+    justPlaced = -1;
 
     const playable = canPlay();
     padButtons.forEach((button, k) => {
       const d = k + 1;
       const left = countLeft(d);
       const count = document.createElement('small');
-      count.textContent = left;
+      count.textContent = left || '✓';
       button.replaceChildren(String(d), count);
       button.setAttribute('aria-label', `${d}, ${left} left`);
       button.setAttribute('aria-pressed', d === locked);

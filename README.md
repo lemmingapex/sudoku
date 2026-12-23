@@ -11,6 +11,7 @@ A sudoku game that runs entirely in the browser. No build step and no dependenci
 - Share a puzzle with a link. The link holds the puzzle itself, so it always opens the same one.
 - Your game and best times are saved in the browser. Times only count when you use no hints and haven't restarted the puzzle.
 - Works with touch, mouse or keyboard, in light and dark mode.
+- Set in [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), a font made to be easy to read, with a color for each digit.
 
 ## Difficulty
 
@@ -28,6 +29,7 @@ Open `index.html` in a browser to play locally. Run the engine tests with `node 
 - `engine.js`: generating, solving and grading puzzles
 - `game.js`: the interface
 - `style.css`: the styling
+- `fonts/`: the typeface and its license (SIL Open Font License)
 
 ## Deployment
 

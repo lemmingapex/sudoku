@@ -1,36 +1,69 @@
+/* Atkinson Hyperlegible Next: designed by the Braille Institute so that similar
+   characters are hard to confuse. License: fonts/OFL.txt */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
-  --page: #eef1ef;
-  --surface: #ffffff;
-  --ink: #17211f;
-  --muted: #5a6865;
-  --line: #c3ccc9;
-  --line-strong: #2c3a37;
-  --accent: #1f5f5b;
+  --page: #f8f5f0;
+  --surface: #fffdf9;
+  --ink: #383c4a;
+  --muted: #5f6373;
+  --line: #e2dee0;
+  --line-strong: #8c8aa0;
+  --accent: #5146b0;
   --on-accent: #ffffff;
-  --peer: #edf3f1;
-  --same: #c9e0db;
-  --selected: #f6d98a;
-  --selected-ink: #17211f;
-  --bad: #b3261e;
-  --bad-bg: #fbe0dc;
+  --peer: #f5f2fa;
+  --selected: #ffe9a6;
+  --bad: #ab2f2a;
+  --bad-bg: #fde5e0;
+
+  /* One color per digit, chosen to be easy to tell apart, with neighbors on
+     the number buttons furthest apart. Text on them: clues, own digits. */
+  --tint-ink: #383c4a;
+  --tint-own: #33278f;
+  --c1: #fb9dc2;
+  --c2: #7fd189;
+  --c3: #fbb961;
+  --c4: #9aeceb;
+  --c5: #f48e74;
+  --c6: #5cb4ef;
+  --c7: #fbee86;
+  --c8: #c9c5fe;
+  --c9: #bfa78e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #121817;
-    --surface: #1b2322;
-    --ink: #e7edeb;
-    --muted: #9aa9a5;
-    --line: #38433f;
-    --line-strong: #8fa09b;
-    --accent: #7cc7bd;
-    --on-accent: #10201e;
-    --peer: #232e2c;
-    --same: #2f4f4a;
-    --selected: #e3bd5c;
-    --selected-ink: #17211f;
-    --bad: #ff9a8f;
-    --bad-bg: #4b2522;
+    --page: #1c1d26;
+    --surface: #252733;
+    --ink: #dcdce4;
+    --muted: #a5a7b6;
+    --line: #383a49;
+    --line-strong: #737690;
+    --accent: #c0b6ff;
+    --on-accent: #211d3d;
+    --peer: #2c2e3d;
+    --selected: #4f4628;
+    --bad: #ffb3a8;
+    --bad-bg: #51302f;
+
+    /* One color per digit, chosen to be easy to tell apart, with neighbors on
+       the number buttons furthest apart. Text on them: clues, own digits. */
+    --tint-ink: #f0f0f5;
+    --tint-own: #e4dfff;
+    --c1: #8d4a6b;
+    --c2: #135a23;
+    --c3: #954e02;
+    --c4: #207070;
+    --c5: #80161a;
+    --c6: #0d5c91;
+    --c7: #6f6500;
+    --c8: #50358e;
+    --c9: #6b5544;
   }
 }
 
@@ -41,7 +74,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 17px/1.4 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 button {
@@ -78,19 +111,31 @@ button:disabled { cursor: default; opacity: 0.4; }
   .controls { grid-column: 2; grid-row: 2; }
 }
 
-.top { display: flex; align-items: baseline; gap: 12px; }
-h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
-.difficulty { color: var(--muted); }
+.top { display: flex; align-items: center; gap: 8px; }
+h1 { display: flex; gap: 2px; margin: 0; font-size: 1rem; font-weight: 700; line-height: 1; }
+h1 span {
+  display: grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.4em;
+  border-radius: 5px;
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+h1 span:nth-child(odd) { transform: rotate(-4deg); }
+h1 span:nth-child(even) { transform: rotate(3deg); }
+.difficulty { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 0.95rem; }
 
 .timer {
+  flex: none;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 4px;
+  gap: 6px;
+  padding: 6px 2px;
   border: 0;
   background: none;
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 .timer svg { width: 16px; height: 16px; fill: var(--muted); }
@@ -106,6 +151,8 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   display: grid;
   grid-template-rows: repeat(9, minmax(0, 1fr));
   border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  overflow: hidden;
   background: var(--surface);
   user-select: none;
   -webkit-user-select: none;
@@ -123,7 +170,8 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   border-width: 0 1px 1px 0;
   background: none;
   color: var(--accent);
-  font-size: 6.2cqw;
+  font-size: 6.4cqw;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
 }
@@ -132,13 +180,18 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 .cell:nth-child(3n):not(:nth-child(9)) { border-right: 2px solid var(--line-strong); }
 .row:nth-child(3n):not(:nth-child(9)) .cell { border-bottom: 2px solid var(--line-strong); }
 
-.cell.given { color: var(--ink); font-weight: 650; }
+.cell.given { color: var(--ink); font-weight: 600; }
 .cell.peer { background: var(--peer); }
-.cell.same { background: var(--same); }
-.cell.bad { background: var(--bad-bg); color: var(--bad); }
-.cell.selected { background: var(--selected); color: var(--selected-ink); }
-.cell.selected.bad { color: #b3261e; }
-.cell.pattern { background: var(--same); }
+.cell.same { background: var(--tint); color: var(--tint-own); }
+.cell.same.given { color: var(--tint-ink); }
+.cell.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+  text-decoration: underline wavy 1.5px;
+  text-underline-offset: 0.12em;
+}
+.cell.selected { background: var(--selected); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.cell.pattern { background: var(--c4); }
 .cell.target { background: var(--peer); }
 .cell.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
 .cell:focus-visible { outline-offset: -3px; z-index: 1; }
@@ -149,26 +202,40 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   place-items: center;
-  font-size: 2.7cqw;
+  font-size: 3.1cqw;
   color: var(--muted);
 }
-.selected .cell-notes { color: inherit; }
-.cell-notes .match { color: var(--accent); font-weight: 800; }
-.pattern .cell-notes { color: var(--ink); }
+.selected .cell-notes { color: var(--ink); }
+.cell-notes .match { color: var(--accent); font-weight: 700; }
+.pattern .cell-notes { color: var(--tint-ink); }
+.pattern .cell-notes .match { color: var(--tint-own); }
 .cell-notes .out { color: var(--bad); font-weight: 700; text-decoration: line-through; }
 
 .cover {
   position: absolute;
   inset: 0;
   border: 2px solid var(--line-strong);
+  border-radius: 10px;
   background: var(--surface);
   font-size: 1.1rem;
 }
 .paused .board { visibility: hidden; }
 
+/* A solved board shows every digit in its own color. */
+.won .cell { background: var(--tint); color: var(--tint-own); box-shadow: none; }
+.won .cell.given { color: var(--tint-ink); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .won .cell { animation: win 0.5s ease-out backwards; animation-delay: calc(var(--d) * 45ms); }
-  @keyframes win { 40% { background: var(--selected); color: var(--selected-ink); } }
+  .cell.pop { animation: pop 0.25s ease-out; z-index: 1; }
+  .cell.complete { animation: complete 0.6s ease-out backwards; animation-delay: calc(var(--near) * 40ms); }
+  .won .cell { animation: win 0.6s ease-out backwards; animation-delay: calc(var(--d) * 50ms); }
+  .pad button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+  @keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } }
+  @keyframes complete { 40% { background: var(--tint); transform: scale(1.06); } }
+  @keyframes win {
+    0% { background: var(--surface); }
+    50% { background: var(--tint); transform: scale(1.12); }
+  }
 }
 
 /* ---- Controls ---- */
@@ -182,7 +249,7 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: currentColor;
+  stroke: var(--accent);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -194,22 +261,30 @@ h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
 
 .actions button, .pad button, .levels button, .game-buttons button, #restart, #cancel {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--surface);
   min-height: 44px;
   padding: 6px 2px;
 }
 .pad button { display: grid; place-items: center; font-size: 1.5rem; line-height: 1.1; min-height: 54px; }
+.pad button {
+  border-color: transparent;
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.09);
+}
 .pad button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pad button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  box-shadow: 0 0 0 3px var(--same);
+  box-shadow: 0 0 0 3px var(--tint);
 }
 .pad button[aria-pressed="true"] small { color: inherit; }
-.pad small { font-size: 0.75rem; color: var(--muted); }
+.pad small { font-size: 0.75rem; font-weight: 500; color: inherit; }
 
+.actions button[aria-pressed="true"] svg { stroke: currentColor; }
 .actions button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
@@ -280,7 +355,12 @@ dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
 .levels { display: grid; gap: 8px; margin-bottom: 8px; }
 .levels button { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
 .levels span:first-child { font-weight: 600; }
-.levels span:last-child { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+#levels button { border-color: transparent; color: var(--tint-ink); }
+#levels button:nth-child(1) { background: var(--c2); }
+#levels button:nth-child(2) { background: var(--c7); }
+#levels button:nth-child(3) { background: var(--c3); }
+#levels button:nth-child(4) { background: var(--c5); }
+.levels span:last-child { color: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 #shared-dialog button { justify-content: center; }
 #restart { width: 100%; }
 #cancel { width: 100%; background: none; border-color: transparent; }
