@@ -41,7 +41,8 @@
   let paused = false;
   let locked = 0; // digit that cell taps place, or 0
   let justPlaced = -1; // cell to animate in the next render, or -1
-  let hintPlan = null; // { steps, single, shown, ownNotes }; see hint()
+  let justPointed = -1; // cell a hint points at, to animate in the next render, or -1
+  let hintPlan = null; // { steps, single, shown, looked, ownNotes }; see hint()
 
   const save = () => store.set('game', game);
   const canPlay = () => !paused && !game.done;
@@ -146,7 +147,7 @@
   function setLock(digit) {
     if (!canPlay() || (digit && !countLeft(digit))) return;
     locked = digit;
-    if (!activeStep()) say(digit ? `${digit} is locked. Tap cells to fill it in.` : '');
+    if (!hintPlan) say(digit ? `${digit} is locked. Tap cells to fill it in.` : '');
     render();
   }
 
@@ -178,7 +179,8 @@
 
   const activeStep = () => (hintPlan && hintPlan.shown ? hintPlan.steps[hintPlan.shown - 1] : null);
 
-  // Each press shows the next step towards a digit; the last one fills it in.
+  // Each press shows the next step towards a digit. Then one points at the cell
+  // without giving the digit away, and the last one fills it in.
   function hint() {
     if (!canPlay()) return;
     const wrong = game.values.findIndex((v, i) => v && v !== game.solution[i]);
@@ -191,8 +193,8 @@
 
     if (!hintPlan) hintPlan = { ...S.explain(game.values), shown: 0 };
     const { steps = [], single } = hintPlan;
-    game.hints++;
     if (hintPlan.shown < steps.length) {
+      game.hints++;
       hintPlan.shown++;
       hintPlan.ownNotes = false;
       say(`${describeStep(activeStep())} Press Hint for the next step.`);
@@ -202,15 +204,24 @@
       return;
     }
 
+    // Points again if the player has moved to another cell since.
+    if (single && !(hintPlan.looked && selected === single.index)) {
+      if (!hintPlan.looked) game.hints++;
+      hintPlan.looked = true;
+      pointAt(single, steps.length > 0);
+      return;
+    }
+
     let index;
     let reason;
-    if (single) {
+    if (single) { // already counted as a hint when it was pointed at
       index = single.index;
       const [name, why] = single.kind === 'naked'
         ? ['Naked single', `only ${single.digit} can go in this cell.`]
         : ['Hidden single', `this is the only place for ${single.digit} in its ${single.kind}.`];
       reason = `${name}: ${steps.length ? 'with those digits ruled out, ' : ''}${why}`;
     } else {
+      game.hints++;
       index = game.values[selected] ? game.values.indexOf(0) : selected;
       reason = `This cell is ${game.solution[index]}.`;
     }
@@ -219,6 +230,20 @@
       place(index, game.solution[index]);
     });
     if (!game.done) say(reason);
+  }
+
+  function pointAt({ index, kind }, afterSteps) {
+    selected = index;
+    justPointed = index;
+    const place = `row ${S.rowOf(index) + 1}, column ${S.colOf(index) + 1}`;
+    const clue = kind === 'naked'
+      ? `only one digit can go in ${place}.`
+      : `${place} is the only place for one of the digits in its ${kind}.`;
+    say(`Look here: ${afterSteps ? 'with those digits ruled out, ' : ''}${clue} Press Hint again to fill it in.`);
+    save();
+    render();
+    if (cells.includes(document.activeElement)) cells[index].focus({ preventScroll: true });
+    $('message').scrollIntoView({ block: 'nearest' }); // small screens
   }
 
   function describeStep(step) {
@@ -349,13 +374,14 @@
     const classes = ['cell'];
     if (game.puzzle[i]) classes.push('given');
     if (bad) classes.push('bad');
-    if (step) {
+    if (step && !(hintPlan.looked && i === selected)) {
       if (inPattern) classes.push('pattern');
       else if (ruledOut) classes.push('target');
       if (i === selected) classes.push('cursor');
     } else if (i === selected) classes.push('selected');
     else if (active && value === active) classes.push('same');
     else if (S.PEER_SETS[selected].has(i)) classes.push('peer');
+    if (i === justPointed) classes.push('look');
     if (i === justPlaced) classes.push('pop');
     else if (completed.has(i)) {
       classes.push('complete');
@@ -402,6 +428,7 @@
     const completed = justCompleted(bad);
     for (let i = 0; i < 81; i++) renderCell(i, active, isBad(i), completed);
     justPlaced = -1;
+    justPointed = -1;
 
     const playable = canPlay();
     padButtons.forEach((button, k) => {

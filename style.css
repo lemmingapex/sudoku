@@ -227,10 +227,12 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 
 @media (prefers-reduced-motion: no-preference) {
   .cell.pop { animation: pop 0.25s ease-out; z-index: 1; }
+  .cell.look { animation: look 0.45s ease-in-out 2; z-index: 1; }
   .cell.complete { animation: complete 0.6s ease-out backwards; animation-delay: calc(var(--near) * 40ms); }
   .won .cell { animation: win 0.6s ease-out backwards; animation-delay: calc(var(--d) * 50ms); }
   .pad button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
   @keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } }
+  @keyframes look { 50% { transform: scale(1.18); } }
   @keyframes complete { 40% { background: var(--tint); transform: scale(1.06); } }
   @keyframes win {
     0% { background: var(--surface); }
