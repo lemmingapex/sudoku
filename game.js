@@ -439,6 +439,7 @@
       cell.style.setProperty('--near', distance);
     }
     cell.style.setProperty('--tint', value ? `var(--c${value})` : 'transparent');
+    cell.style.setProperty('--strong', value ? `var(--s${value})` : 'transparent');
     cell.className = classes.join(' ');
     cell.tabIndex = i === selected ? 0 : -1;
     cell.setAttribute('aria-selected', i === selected);

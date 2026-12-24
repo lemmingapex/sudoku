@@ -21,19 +21,46 @@
   --bad: #ab2f2a;
   --bad-bg: #fde5e0;
 
-  /* One color per digit, chosen to be easy to tell apart, with neighbors on
-     the number buttons furthest apart. Text on them: clues, own digits. */
-  --tint-ink: #383c4a;
-  --tint-own: #33278f;
-  --c1: #fb9dc2;
-  --c2: #7fd189;
-  --c3: #fbb961;
-  --c4: #9aeceb;
-  --c5: #f48e74;
-  --c6: #5cb4ef;
-  --c7: #fbee86;
-  --c8: #c9c5fe;
-  --c9: #bfa78e;
+  /* A light and a deep color per digit, chosen to be easy to tell apart, with
+     neighbors on the number buttons furthest apart. Text on them: clues
+     (ink), own digits. */
+  --light-ink: #383c4a;
+  --light-own: #33278f;
+  --light-1: #fb9dc2;
+  --light-2: #7fd189;
+  --light-3: #fbb961;
+  --light-4: #9aeceb;
+  --light-5: #f48e74;
+  --light-6: #5cb4ef;
+  --light-7: #fbee86;
+  --light-8: #c9c5fe;
+  --light-9: #bfa78e;
+  --deep-ink: #f0f0f5;
+  --deep-own: #e4dfff;
+  --deep-1: #8d4a6b;
+  --deep-2: #135a23;
+  --deep-3: #954e02;
+  --deep-4: #207070;
+  --deep-5: #80161a;
+  --deep-6: #0d5c91;
+  --deep-7: #6f6500;
+  --deep-8: #50358e;
+  --deep-9: #6b5544;
+
+  /* Digit colors, and the strong ones that mark matching digits. */
+  --tint-ink: var(--light-ink);
+  --tint-own: var(--light-own);
+  --strong-ink: var(--deep-ink);
+  --strong-own: var(--deep-own);
+  --c1: var(--light-1); --s1: var(--deep-1);
+  --c2: var(--light-2); --s2: var(--deep-2);
+  --c3: var(--light-3); --s3: var(--deep-3);
+  --c4: var(--light-4); --s4: var(--deep-4);
+  --c5: var(--light-5); --s5: var(--deep-5);
+  --c6: var(--light-6); --s6: var(--deep-6);
+  --c7: var(--light-7); --s7: var(--deep-7);
+  --c8: var(--light-8); --s8: var(--deep-8);
+  --c9: var(--light-9); --s9: var(--deep-9);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -50,19 +77,19 @@
     --bad: #ffb3a8;
     --bad-bg: #51302f;
 
-    /* One color per digit, chosen to be easy to tell apart, with neighbors on
-       the number buttons furthest apart. Text on them: clues, own digits. */
-    --tint-ink: #f0f0f5;
-    --tint-own: #e4dfff;
-    --c1: #8d4a6b;
-    --c2: #135a23;
-    --c3: #954e02;
-    --c4: #207070;
-    --c5: #80161a;
-    --c6: #0d5c91;
-    --c7: #6f6500;
-    --c8: #50358e;
-    --c9: #6b5544;
+    --tint-ink: var(--deep-ink);
+    --tint-own: var(--deep-own);
+    --strong-ink: var(--light-ink);
+    --strong-own: var(--light-own);
+    --c1: var(--deep-1); --s1: var(--light-1);
+    --c2: var(--deep-2); --s2: var(--light-2);
+    --c3: var(--deep-3); --s3: var(--light-3);
+    --c4: var(--deep-4); --s4: var(--light-4);
+    --c5: var(--deep-5); --s5: var(--light-5);
+    --c6: var(--deep-6); --s6: var(--light-6);
+    --c7: var(--deep-7); --s7: var(--light-7);
+    --c8: var(--deep-8); --s8: var(--light-8);
+    --c9: var(--deep-9); --s9: var(--light-9);
   }
 }
 
@@ -216,9 +243,9 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   border-radius: 1.6cqw;
   background: color-mix(in srgb, var(--tint) var(--pale), var(--surface));
 }
-.cell.same { color: var(--tint-own); }
-.cell.same::before { background: var(--tint); }
-.cell.same.given { color: var(--tint-ink); }
+.cell.same { color: var(--strong-own); }
+.cell.same::before { background: var(--strong); }
+.cell.same.given { color: var(--strong-ink); }
 .cell.bad::before { background: var(--bad-bg); }
 .cell.bad {
   color: var(--bad);
