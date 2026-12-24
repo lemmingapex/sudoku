@@ -18,7 +18,8 @@
         <span id="time">0:00</span>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path id="pause-icon" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>
       </button>
-      <button id="share" type="button" aria-label="Share puzzle" title="Share puzzle"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="share-icon" d="M12.7 5.4 7.3 8.7M7.3 11.3l5.4 3.3M15 1.8a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5zM5 7.5a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5zM15 13.2a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5z"/></svg></button>
+      <button id="share" class="icon" type="button" aria-label="Share puzzle" title="Share puzzle"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="share-icon" d="M12.7 5.4 7.3 8.7M7.3 11.3l5.4 3.3M15 1.8a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5zM5 7.5a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5zM15 13.2a2.5 2.5 0 0 1 0 5a2.5 2.5 0 0 1 0-5z"/></svg></button>
+      <button id="help" class="icon" type="button" aria-label="Help" title="Help"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 0 1 0 15a7.5 7.5 0 0 1 0-15zM7.9 8a2.1 2.1 0 1 1 3.2 1.8c-.8.5-1.1.9-1.1 1.6M10 14h.01"/></svg></button>
     </header>
 
     <div class="board-wrap">
@@ -31,37 +32,13 @@
       <div class="actions">
         <button id="undo" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h9a4.5 4.5 0 0 1 0 9H8"/></svg>Undo</button>
         <button id="erase" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h10.5v12H7L2 10zM10 8l4 4M14 8l-4 4"/></svg>Erase</button>
+        <button id="hint" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 14.5c0-2-2.5-3-2.5-6.5a5 5 0 0 1 10 0c0 3.5-2.5 4.5-2.5 6.5zM8 17.5h4"/></svg>Hint</button>
         <button id="notes" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8.5-8.5 3 3L8 15zM11.5 5.5l3 3"/></svg>Notes</button>
         <button id="fill" type="button" aria-label="Fill notes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h.01M10 4h.01M16 4h.01M4 10h.01M10 10h.01M16 10h.01M4 16h.01M10 16h.01M16 16h.01"/></svg><span>Fill<span class="wide"> notes</span></span></button>
         <button id="mistakes" type="button" aria-label="Show errors" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 0 1 0 15a7.5 7.5 0 0 1 0-15zM10 6.2v4.6M10 13.8h.01"/></svg>Errors</button>
-        <button id="hint" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 14.5c0-2-2.5-3-2.5-6.5a5 5 0 0 1 10 0c0 3.5-2.5 4.5-2.5 6.5zM8 17.5h4"/></svg>Hint</button>
       </div>
       <p id="message" class="message" role="status"></p>
       <button id="new" class="primary" type="button">New game</button>
-      <details class="keys keyboard-tips">
-        <summary>Keyboard shortcuts</summary>
-        <dl>
-          <div><dt>Arrows</dt><dd>Move</dd></div>
-          <div><dt>1–9</dt><dd>Enter a digit</dd></div>
-          <div><dt>Shift + 1–9</dt><dd>Toggle a note</dd></div>
-          <div><dt>Backspace</dt><dd>Erase</dd></div>
-          <div><dt>N</dt><dd>Notes mode</dd></div>
-          <div><dt>F</dt><dd>Fill in all candidates</dd></div>
-          <div><dt>H</dt><dd>Hint</dd></div>
-          <div><dt>P</dt><dd>Pause</dd></div>
-          <div><dt>Ctrl/⌘ + Z</dt><dd>Undo (add Shift to redo)</dd></div>
-          <div><dt>Hold a number button</dt><dd>Lock it (Esc to release)</dd></div>
-        </dl>
-      </details>
-      <details class="keys touch-tips">
-        <summary>Touch tips</summary>
-        <dl>
-          <div><dt>Hold a number</dt><dd>Lock it, then tap cells to fill it in</dd></div>
-          <div><dt>Tap the locked number</dt><dd>Release it</dd></div>
-          <div><dt>Tap a filled cell while locked</dt><dd>Lock that number instead</dd></div>
-          <div><dt>Double-tap a cell with one note</dt><dd>Fill in that number</dd></div>
-        </dl>
-      </details>
     </section>
   </main>
 
@@ -72,6 +49,33 @@
       <div id="levels" class="levels"></div>
       <button id="restart" type="submit" value="restart">Restart this puzzle</button>
       <button id="cancel" type="submit" value="">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <form method="dialog">
+      <h2 id="help-title">Help</h2>
+      <p class="dialog-note">Fill every row, column and box with the digits 1 to 9.</p>
+      <dl class="tips keyboard-tips">
+        <div><dt>Arrows</dt><dd>Move</dd></div>
+        <div><dt>1–9</dt><dd>Enter a digit</dd></div>
+        <div><dt>Shift + 1–9</dt><dd>Toggle a note</dd></div>
+        <div><dt>Backspace</dt><dd>Erase</dd></div>
+        <div><dt>N</dt><dd>Notes mode</dd></div>
+        <div><dt>F</dt><dd>Fill in all candidates</dd></div>
+        <div><dt>H</dt><dd>Hint</dd></div>
+        <div><dt>P</dt><dd>Pause</dd></div>
+        <div><dt>Ctrl/⌘ + Z</dt><dd>Undo (add Shift to redo)</dd></div>
+        <div><dt>Hold a number button</dt><dd>Lock it (Esc to release)</dd></div>
+        <div><dt>?</dt><dd>Open this help</dd></div>
+      </dl>
+      <dl class="tips touch-tips">
+        <div><dt>Hold a number</dt><dd>Lock it, then tap cells to fill it in</dd></div>
+        <div><dt>Tap the locked number</dt><dd>Release it</dd></div>
+        <div><dt>Tap a filled cell while locked</dt><dd>Lock that number instead</dd></div>
+        <div><dt>Double-tap a cell with one note</dt><dd>Fill in that number</dd></div>
+      </dl>
+      <button id="help-close" type="submit">Close</button>
     </form>
   </dialog>
 

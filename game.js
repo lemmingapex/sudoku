@@ -565,7 +565,12 @@
     render();
   }
 
-  const dialogOpen = () => $('new-dialog').open || $('shared-dialog').open;
+  const dialogOpen = () => Boolean(document.querySelector('dialog[open]'));
+
+  function openHelp() {
+    $('help-dialog').showModal();
+    $('help-dialog').scrollTop = 0; // opening focuses the button at the bottom
+  }
 
   function onKey(event) {
     if (dialogOpen() || event.altKey) return;
@@ -600,6 +605,8 @@
       hint();
     } else if (key === 'p') {
       setPaused(!paused);
+    } else if (key === '?') {
+      openHelp();
     } else {
       return;
     }
@@ -654,7 +661,7 @@
       startGame(sharedPuzzle);
       return;
     }
-    if ($('new-dialog').open) $('new-dialog').close('');
+    for (const id of ['new-dialog', 'help-dialog']) if ($(id).open) $(id).close('');
     const { label } = S.DIFFICULTIES[sharedPuzzle.difficulty];
     $('shared-note').textContent = `Playing this puzzle (${label}) replaces your current game.`;
     $('shared-dialog').returnValue = '';
@@ -699,6 +706,7 @@
     if (choice === 'restart') startGame(game, true);
     else if (S.DIFFICULTIES[choice]) newGame(choice);
   });
+  $('help').addEventListener('click', openHelp);
   $('share').addEventListener('click', share);
   $('shared-dialog').addEventListener('close', () => {
     if ($('shared-dialog').returnValue === 'open') startGame(sharedPuzzle);

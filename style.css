@@ -140,24 +140,27 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 }
 .timer svg { width: 16px; height: 16px; fill: var(--muted); }
 
-#share {
+/* Share and help */
+.icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 32px;
   height: 36px;
-  margin-right: -8px; /* lines the icon up with the edge of the board */
   padding: 0;
   border: 0;
   border-radius: 10px;
   background: none;
 }
 
+.icon + .icon { margin: 0 -6px 0 -8px; } /* lines up with the edge of the board */
+
 /* Makes room for longer times next to a small board. */
 @container (max-width: 320px) {
-  h1 { font-size: 0.8rem; gap: 1px; }
-  .difficulty { font-size: 0.9rem; }
-  .timer { gap: 3px; }
+  h1 { font-size: 0.75rem; gap: 1px; }
+  .difficulty { margin-left: -2px; font-size: 0.85rem; }
+  .timer { gap: 3px; padding: 6px 0; font-size: 0.95rem; }
+  .icon { width: 30px; margin-left: -4px; }
 }
 
 /* ---- Board ---- */
@@ -267,7 +270,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .won .message { color: var(--accent); font-weight: 650; }
 
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.actions svg, #share svg {
+.actions svg, .icon svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -279,12 +282,23 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 #fill svg { stroke-width: 3; }
 .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
 
-.actions button, .pad button, .levels button, #new, #restart, #cancel {
+.actions button, .pad button, .levels button, #new, #restart, #cancel, #help-close {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   min-height: 44px;
   padding: 6px 2px;
+}
+.actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 58px;
+  font-size: 0.9rem;
+  line-height: 1.1;
 }
 .pad button { display: grid; place-items: center; font-size: 1.5rem; line-height: 1.1; min-height: 54px; }
 .pad button {
@@ -315,15 +329,9 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 @media (hover: hover) {
   .actions button:not(:disabled):not([aria-pressed="true"]):hover,
   .pad button:not(:disabled):not([aria-pressed="true"]):hover,
-  .levels button:hover, #restart:hover, #cancel:hover { border-color: var(--accent); }
+  .levels button:hover, #restart:hover, #cancel:hover, #help-close:hover { border-color: var(--accent); }
   .primary:hover { filter: brightness(1.1); }
 }
-
-.keys { color: var(--muted); font-size: 0.9rem; }
-.keys summary { cursor: pointer; }
-.keys dl { margin: 8px 0 0; }
-.keys dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
-.keys dd { margin: 0; text-align: right; }
 
 @media (min-width: 800px) {
   .pad { grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -334,21 +342,9 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 /* Phones: one compact row of icons, leaving the height for the board. */
 @media (max-width: 799px) {
   .actions { grid-template-columns: repeat(6, 1fr); gap: 5px; }
-  .actions button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    min-width: 0;
-    min-height: 48px;
-    padding: 4px 0;
-    font-size: 0.75rem;
-    line-height: 1.1;
-  }
+  .actions button { gap: 3px; min-height: 48px; padding: 4px 0; font-size: 0.75rem; }
   .actions .wide { display: none; }
 }
-@media (min-width: 800px) { .actions svg { display: none; } }
 
 .touch-tips { display: none; }
 @media (hover: none) {
@@ -356,7 +352,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   .touch-tips { display: block; }
 }
 
-/* ---- New game dialog ---- */
+/* ---- Dialogs ---- */
 
 dialog {
   width: min(360px, 100vw - 32px);
@@ -369,6 +365,10 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
 .dialog-note { margin: 0 0 12px; color: var(--muted); }
+.tips { margin: 0 0 16px; font-size: 0.9rem; }
+.tips div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-top: 1px solid var(--line); }
+.tips dt { font-weight: 600; }
+.tips dd { margin: 0; color: var(--muted); text-align: right; }
 .levels { display: grid; gap: 8px; margin-bottom: 8px; }
 .levels button { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
 .levels span:first-child { font-weight: 600; }
@@ -379,5 +379,5 @@ dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
 #levels button:nth-child(4) { background: var(--c5); }
 .levels span:last-child { color: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 #shared-dialog button { justify-content: center; }
-#restart { width: 100%; }
+#restart, #help-close { width: 100%; }
 #cancel { width: 100%; background: none; border-color: transparent; }
