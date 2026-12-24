@@ -18,6 +18,7 @@
   --on-accent: #ffffff;
   --peer: #f5f2fa;
   --selected: #ffe9a6;
+  --pale: 45%; /* how much of its color a filled cell shows */
   --bad: #ab2f2a;
   --bad-bg: #fde5e0;
 
@@ -156,7 +157,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .icon + .icon { margin: 0 -6px 0 -8px; } /* lines up with the edge of the board */
 
 /* Makes room for longer times next to a small board. */
-@container (max-width: 320px) {
+@container (max-width: 336px) {
   h1 { font-size: 0.75rem; gap: 1px; }
   .difficulty { margin-left: -2px; font-size: 0.85rem; }
   .timer { gap: 3px; padding: 6px 0; font-size: 0.95rem; }
@@ -204,7 +205,9 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .row:nth-child(3n):not(:nth-child(9)) .cell { border-bottom: 2px solid var(--line-strong); }
 
 .cell.given { color: var(--ink); font-weight: 600; }
-.cell.peer { background: var(--peer); }
+.cell.peer { --under: var(--peer); background: var(--peer); }
+/* A pale version of the digit's color, so the empty cells stand out. */
+.cell.filled { background: color-mix(in srgb, var(--tint) var(--pale), var(--under, var(--surface))); }
 .cell.same { background: var(--tint); color: var(--tint-own); }
 .cell.same.given { color: var(--tint-ink); }
 .cell.bad {

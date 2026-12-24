@@ -393,6 +393,7 @@
     const notes = DIGITS.filter((d) => mask & S.bit(d));
 
     const classes = ['cell'];
+    if (value) classes.push('filled');
     if (game.puzzle[i]) classes.push('given');
     if (bad) classes.push('bad');
     if (step && !(hintPlan.looked && i === selected)) {
@@ -586,7 +587,9 @@
 
     // Read digits from the physical key so Shift+digit works on any layout.
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
-    if (MOVES[event.key]) {
+    if (key === '?') { // first, as some layouts type it with Shift+digit
+      openHelp();
+    } else if (MOVES[event.key]) {
       const [dr, dc] = MOVES[event.key];
       select(((S.rowOf(selected) + dr + 9) % 9) * 9 + ((S.colOf(selected) + dc + 9) % 9));
     } else if (/^[1-9]$/.test(event.key)) {
@@ -605,8 +608,6 @@
       hint();
     } else if (key === 'p') {
       setPaused(!paused);
-    } else if (key === '?') {
-      openHelp();
     } else {
       return;
     }
