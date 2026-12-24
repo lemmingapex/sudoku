@@ -10,7 +10,7 @@ A sudoku game that runs entirely in the browser. No build step and no dependenci
 - Restart the current puzzle from the New game menu.
 - Share a puzzle with a link. The link holds the puzzle itself, so it always opens the same one.
 - Your game and best times are saved in the browser. Times only count when you use no hints and haven't restarted the puzzle.
-- To clear everything it has saved, open the page with `?reset` at the end of the address: https://lemmingapex.github.io/sudoku/?reset
+- To clear everything it has saved (it asks first), open the page with `?reset` at the end of the address: https://lemmingapex.github.io/sudoku/?reset
 - Works with touch, mouse or keyboard, in light and dark mode.
 - Set in [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/), a font made to be easy to read, with a color for each digit.
 

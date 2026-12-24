@@ -23,10 +23,14 @@
         return null;
       }
     },
+    // Says whether it worked.
     set(key, value) {
       try {
         localStorage.setItem('sudoku.' + key, JSON.stringify(value));
-      } catch { /* not remembered */ }
+        return true;
+      } catch {
+        return false;
+      }
     },
     // Only this game's keys: other pages on the same site share the storage.
     clear() {
@@ -36,18 +40,10 @@
     },
   };
 
-  // Opening the page with ?reset forgets everything saved. It is then dropped
-  // from the address so that reloading doesn't do it again.
-  const address = new URL(location.href);
-  const reset = address.searchParams.has('reset');
-  if (reset) {
-    store.clear();
-    address.searchParams.delete('reset');
-    history.replaceState(null, '', address.href);
-  }
+  const loadSettings = () => ({ showMistakes: true, ...store.get('settings') });
 
-  const best = store.get('best') || {};
-  const settings = { showMistakes: true, ...store.get('settings') };
+  let best = store.get('best') || {};
+  let settings = loadSettings();
 
   // ---- State --------------------------------------------------------------
 
@@ -62,7 +58,9 @@
   let justPointed = -1; // cell a hint points at, to animate in the next render, or -1
   let hintPlan = null; // { steps, single, shown, looked, ownNotes }; see hint()
 
-  const save = () => store.set('game', game);
+  let unsaved = false; // whether this tab has anything the saved game lacks
+
+  const save = () => { unsaved = !store.set('game', game); };
   const canPlay = () => !paused && !game.done;
 
   function isValidSave(g) {
@@ -71,6 +69,33 @@
       g && isBoard(g.puzzle) && isBoard(g.solution) && isBoard(g.values) && isBoard(g.notes) &&
       S.DIFFICULTIES[g.difficulty]
     );
+  }
+
+  // Switches to the saved game, which another tab may have played on. Returns
+  // whether there was one.
+  function loadGame() {
+    const saved = store.get('game');
+    if (!isValidSave(saved)) return false;
+    const old = game;
+    const isSame = (key) => old !== null && String(old[key]) === String(saved[key]);
+    game = saved;
+    unsaved = false;
+    if (['puzzle', 'values', 'notes', 'done'].every(isSame)) {
+      renderTime();
+      return true;
+    }
+    undoStack = [];
+    redoStack = [];
+    hintPlan = null;
+    locked = 0;
+    if (!isSame('puzzle')) {
+      paused = false;
+      selected = Math.max(0, game.values.indexOf(0));
+    }
+    if (game.done) paused = false;
+    say('');
+    render();
+    return true;
   }
 
   const newGame = (difficulty) => startGame(S.generate(difficulty));
@@ -312,6 +337,7 @@
       say(`Solved in ${time}. Restarted puzzles don't count towards best times.`);
       return;
     }
+    best = store.get('best') || best; // another tab may have set one
     const previous = best[game.difficulty];
     if (previous === undefined || game.seconds < previous) {
       best[game.difficulty] = game.seconds;
@@ -575,7 +601,9 @@
 
   function onKey(event) {
     if (dialogOpen() || event.altKey) return;
-    const key = event.key.toLowerCase();
+    // Layouts without Latin letters, such as Russian, go by the key's position.
+    const position = /^Key([A-Z])$/.exec(event.code);
+    const key = (position && /[^\x00-\x7f]/.test(event.key) ? position[1] : event.key).toLowerCase();
 
     if (event.ctrlKey || event.metaKey) {
       if (key === 'z') (event.shiftKey ? redo : undo)();
@@ -585,17 +613,16 @@
       return;
     }
 
-    // Read digits from the physical key so Shift+digit works on any layout.
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
-    if (key === '?') { // first, as some layouts type it with Shift+digit
-      openHelp();
-    } else if (MOVES[event.key]) {
+    if (event.repeat && !MOVES[event.key]) return; // held down
+
+    // The number row types symbols with Shift held, or without it on French
+    // keyboards, so go by position when the key isn't a digit.
+    const digit = /^[1-9]$/.test(event.key) ? event.key : /^(?:Digit([1-9]))?/.exec(event.code)[1];
+    if (MOVES[event.key]) {
       const [dr, dc] = MOVES[event.key];
       select(((S.rowOf(selected) + dr + 9) % 9) * 9 + ((S.colOf(selected) + dc + 9) % 9));
-    } else if (/^[1-9]$/.test(event.key)) {
-      enter(Number(event.key), notesMode);
-    } else if (event.shiftKey && digit) {
-      enter(Number(digit[1]), true);
+    } else if (digit) {
+      enter(Number(digit), notesMode || event.shiftKey);
     } else if (key === 'backspace' || key === 'delete' || key === '0') {
       erase();
     } else if (key === 'escape' && locked) {
@@ -608,13 +635,16 @@
       hint();
     } else if (key === 'p') {
       setPaused(!paused);
+    } else if (key === '?' || key === 'f1') {
+      openHelp();
     } else {
       return;
     }
     event.preventDefault();
   }
 
-  const inProgress = () => !game.done && game.values.some((v, i) => v !== game.puzzle[i]);
+  const inProgress = () => !game.done &&
+    game.values.some((v, i) => v !== game.puzzle[i] || game.notes[i] !== 0);
 
   // ---- Sharing ------------------------------------------------------------
 
@@ -645,23 +675,24 @@
 
   // Opens the puzzle in the address bar, if any. The code is then dropped from
   // the address so that reloading carries on with the game.
-  let sharedPuzzle = null;
+  let sharedPuzzle = null; // what the dialog is asking about
 
   function openLink() {
     const code = /^#p=(.*)$/.exec(location.hash);
     if (!code) return;
     history.replaceState(null, '', location.href.split('#')[0]);
-    sharedPuzzle = S.decodePuzzle(code[1]);
-    if (!sharedPuzzle) {
+    const linked = S.decodePuzzle(code[1]);
+    if (!linked) {
       say("That link doesn't hold a valid puzzle. It may have been cut short.");
       return;
     }
-    const same = sharedPuzzle.puzzle.every((v, i) => v === game.puzzle[i]);
+    const same = linked.puzzle.every((v, i) => v === game.puzzle[i]);
     if (same && !game.done) return;
     if (!inProgress()) {
-      startGame(sharedPuzzle);
+      startGame(linked, same); // the same puzzle again is a replay
       return;
     }
+    sharedPuzzle = linked;
     for (const id of ['new-dialog', 'help-dialog']) if ($(id).open) $(id).close('');
     const { label } = S.DIFFICULTIES[sharedPuzzle.difficulty];
     $('shared-note').textContent = `Playing this puzzle (${label}) replaces your current game.`;
@@ -685,9 +716,33 @@
         return button;
       })
     );
-    $('restart').hidden = !inProgress() && !game.done && !game.notes.some(Boolean);
+    $('restart').hidden = !inProgress() && !game.done;
     $('new-dialog').returnValue = '';
     $('new-dialog').showModal();
+  }
+
+  // ---- Reset --------------------------------------------------------------
+
+  // Opening the page with ?reset offers to forget everything saved. It is then
+  // dropped from the address so that reloading doesn't ask again.
+  function openReset() {
+    const address = new URL(location.href);
+    if (!address.searchParams.has('reset')) return false;
+    address.searchParams.delete('reset');
+    history.replaceState(null, '', address.href);
+    $('reset-dialog').showModal();
+    return true;
+  }
+
+  function closeReset() {
+    if ($('reset-dialog').returnValue === 'reset') {
+      store.clear();
+      best = {};
+      settings = loadSettings();
+      newGame('easy');
+      say('Saved game, best times and settings cleared.');
+    }
+    openLink();
   }
 
   // ---- Start --------------------------------------------------------------
@@ -713,25 +768,33 @@
     if ($('shared-dialog').returnValue === 'open') startGame(sharedPuzzle);
   });
   $('mistakes').addEventListener('click', toggleMistakes);
+  $('reset-dialog').addEventListener('close', closeReset);
 
-  const saved = store.get('game');
-  if (isValidSave(saved)) {
-    game = saved;
-    selected = Math.max(0, game.values.indexOf(0));
-    render();
-  } else {
-    newGame('easy');
-  }
-  if (reset) say('Saved game, best times and settings cleared.');
-  openLink();
+  if (!loadGame()) newGame('easy');
+  if (!openReset()) openLink();
   window.addEventListener('hashchange', openLink);
 
   // The clock only runs while the board is on screen and in play.
   setInterval(() => {
     if (!canPlay() || document.hidden || dialogOpen()) return;
     game.seconds++;
+    unsaved = true;
     renderTime();
   }, 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  window.addEventListener('pagehide', save);
+
+  // With the game open in several tabs, each follows what the others save, and
+  // only saves on the way out if it has something new.
+  const saveNews = () => { if (unsaved) save(); };
+  const catchUp = () => { if (!unsaved) loadGame(); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? saveNews : catchUp)());
+  window.addEventListener('pagehide', saveNews);
+  window.addEventListener('pageshow', (event) => { if (event.persisted) catchUp(); });
+  window.addEventListener('storage', ({ key }) => {
+    if (key === 'sudoku.game') loadGame();
+    else if (key === 'sudoku.best') best = store.get('best') || {};
+    else if (key === 'sudoku.settings') {
+      settings = loadSettings();
+      render();
+    }
+  });
 })();

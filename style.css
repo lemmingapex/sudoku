@@ -205,18 +205,30 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .row:nth-child(3n):not(:nth-child(9)) .cell { border-bottom: 2px solid var(--line-strong); }
 
 .cell.given { color: var(--ink); font-weight: 600; }
-.cell.peer { --under: var(--peer); background: var(--peer); }
-/* A pale version of the digit's color, so the empty cells stand out. */
-.cell.filled { background: color-mix(in srgb, var(--tint) var(--pale), var(--under, var(--surface))); }
-.cell.same { background: var(--tint); color: var(--tint-own); }
+.cell.peer { background: var(--peer); }
+
+/* Filled cells hold a rounded tile in a pale version of the digit's color, so
+   that the empty ones stand out. */
+.cell.filled { isolation: isolate; }
+.cell.filled::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.5cqw;
+  border-radius: 1.6cqw;
+  background: color-mix(in srgb, var(--tint) var(--pale), transparent);
+}
+.cell.same { color: var(--tint-own); }
+.cell.same::before { background: var(--tint); }
 .cell.same.given { color: var(--tint-ink); }
+.cell.bad::before { background: var(--bad-bg); }
 .cell.bad {
-  background: var(--bad-bg);
   color: var(--bad);
   text-decoration: underline wavy 1.5px;
   text-underline-offset: 0.12em;
 }
 .cell.selected { background: var(--selected); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.cell.selected::before { display: none; }
 .cell.pattern { background: var(--c4); }
 .cell.target { background: var(--peer); }
 .cell.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -248,22 +260,24 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .paused .board { visibility: hidden; }
 
 /* A solved board shows every digit in its own color. */
-.won .cell { background: var(--tint); color: var(--tint-own); box-shadow: none; }
+.won .cell { background: none; color: var(--tint-own); box-shadow: none; }
+.won .cell::before { display: block; background: var(--tint); }
 .won .cell.given { color: var(--tint-ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .cell.pop { animation: pop 0.25s ease-out; z-index: 1; }
   .cell.look { animation: look 0.45s ease-in-out 2; z-index: 1; }
   .cell.complete { animation: complete 0.6s ease-out backwards; animation-delay: calc(var(--near) * 40ms); }
+  .cell.complete::before { animation: complete-tile 0.6s ease-out backwards; animation-delay: inherit; }
   .won .cell { animation: win 0.6s ease-out backwards; animation-delay: calc(var(--d) * 50ms); }
+  .won .cell::before { animation: win-tile 0.6s ease-out backwards; animation-delay: inherit; }
   .pad button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
   @keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } }
   @keyframes look { 50% { transform: scale(1.18); } }
-  @keyframes complete { 40% { background: var(--tint); transform: scale(1.06); } }
-  @keyframes win {
-    0% { background: var(--surface); }
-    50% { background: var(--tint); transform: scale(1.12); }
-  }
+  @keyframes complete { 40% { transform: scale(1.06); } }
+  @keyframes complete-tile { 40% { background: var(--tint); } }
+  @keyframes win { 50% { transform: scale(1.12); } }
+  @keyframes win-tile { 0% { background: var(--surface); } 50% { background: var(--tint); } }
 }
 
 /* ---- Controls ---- */
@@ -381,6 +395,23 @@ dialog h2 { margin: 0 0 4px; font-size: 1.25rem; }
 #levels button:nth-child(3) { background: var(--c3); }
 #levels button:nth-child(4) { background: var(--c5); }
 .levels span:last-child { color: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-#shared-dialog button { justify-content: center; }
+#shared-dialog button, #reset-dialog button { justify-content: center; }
 #restart, #help-close { width: 100%; }
 #cancel { width: 100%; background: none; border-color: transparent; }
+
+/* ---- High contrast ---- */
+
+/* Windows' high contrast mode drops backgrounds and shadows, so mark cells
+   with outlines and pressed buttons with the system's own highlight. */
+@media (forced-colors: active) {
+  .cell.same { outline: 2px dotted; outline-offset: -4px; }
+  .cell.pattern { outline: 3px dashed; outline-offset: -4px; }
+  .cell.selected, .cell.cursor { outline: 4px solid Highlight; outline-offset: -4px; }
+  .actions svg, .icon svg { stroke: currentColor; }
+  .timer svg { fill: currentColor; }
+  .actions button[aria-pressed="true"], .pad button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

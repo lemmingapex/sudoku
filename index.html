@@ -67,7 +67,7 @@
         <div><dt>P</dt><dd>Pause</dd></div>
         <div><dt>Ctrl/⌘ + Z</dt><dd>Undo (add Shift to redo)</dd></div>
         <div><dt>Hold a number button</dt><dd>Lock it (Esc to release)</dd></div>
-        <div><dt>?</dt><dd>Open this help</dd></div>
+        <div><dt>? or F1</dt><dd>Open this help</dd></div>
       </dl>
       <dl class="tips touch-tips">
         <div><dt>Hold a number</dt><dd>Lock it, then tap cells to fill it in</dd></div>
@@ -86,6 +86,17 @@
       <div class="levels">
         <button class="primary" type="submit" value="open">Play shared puzzle</button>
         <button type="submit" value="">Keep my game</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form method="dialog">
+      <h2 id="reset-title">Clear saved data?</h2>
+      <p class="dialog-note">This deletes your current game, best times and settings.</p>
+      <div class="levels">
+        <button type="submit" value="">Keep my data</button>
+        <button type="submit" value="reset">Clear everything</button>
       </div>
     </form>
   </dialog>
