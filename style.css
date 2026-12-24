@@ -16,8 +16,7 @@
   --line-strong: #8c8aa0;
   --accent: #5146b0;
   --on-accent: #ffffff;
-  --peer: #f5f2fa;
-  --selected: #ffe9a6;
+  --peer: #d9d2f1;
   --pale: 45%; /* how much of its color a filled cell shows */
   --bad: #ab2f2a;
   --bad-bg: #fde5e0;
@@ -47,8 +46,7 @@
     --line-strong: #737690;
     --accent: #c0b6ff;
     --on-accent: #211d3d;
-    --peer: #2c2e3d;
-    --selected: #4f4628;
+    --peer: #474b6b;
     --bad: #ffb3a8;
     --bad-bg: #51302f;
 
@@ -216,7 +214,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   z-index: -1;
   inset: 0.5cqw;
   border-radius: 1.6cqw;
-  background: color-mix(in srgb, var(--tint) var(--pale), transparent);
+  background: color-mix(in srgb, var(--tint) var(--pale), var(--surface));
 }
 .cell.same { color: var(--tint-own); }
 .cell.same::before { background: var(--tint); }
@@ -227,11 +225,11 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   text-decoration: underline wavy 1.5px;
   text-underline-offset: 0.12em;
 }
-.cell.selected { background: var(--selected); box-shadow: inset 0 0 0 2.5px var(--accent); }
-.cell.selected::before { display: none; }
+.cell.selected { box-shadow: inset 0 0 0 3px var(--accent); }
+.cell.selected::before, .cell.cursor::before { inset: calc(3px + 0.5cqw); } /* clear of the border */
 .cell.pattern { background: var(--c4); }
 .cell.target { background: var(--peer); }
-.cell.cursor { box-shadow: inset 0 0 0 2px var(--accent); }
+.cell.cursor { box-shadow: inset 0 0 0 3px var(--accent); }
 .cell:focus-visible { outline-offset: -3px; z-index: 1; }
 
 .cell-notes {
@@ -243,7 +241,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   font-size: 3.1cqw;
   color: var(--muted);
 }
-.selected .cell-notes { color: var(--ink); }
+.selected .cell-notes, .peer .cell-notes, .target .cell-notes { color: var(--ink); }
 .cell-notes .match { color: var(--accent); font-weight: 700; }
 .pattern .cell-notes { color: var(--tint-ink); }
 .pattern .cell-notes .match { color: var(--tint-own); }
@@ -261,7 +259,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 
 /* A solved board shows every digit in its own color. */
 .won .cell { background: none; color: var(--tint-own); box-shadow: none; }
-.won .cell::before { display: block; background: var(--tint); }
+.won .cell::before { inset: 0.5cqw; background: var(--tint); }
 .won .cell.given { color: var(--tint-ink); }
 
 @media (prefers-reduced-motion: no-preference) {

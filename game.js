@@ -426,9 +426,11 @@
       if (inPattern) classes.push('pattern');
       else if (ruledOut) classes.push('target');
       if (i === selected) classes.push('cursor');
-    } else if (i === selected) classes.push('selected');
-    else if (active && value === active) classes.push('same');
-    else if (S.PEER_SETS[selected].has(i)) classes.push('peer');
+    } else {
+      if (i === selected) classes.push('selected');
+      if (active && value === active) classes.push('same');
+      else if (S.PEER_SETS[selected].has(i)) classes.push('peer');
+    }
     if (i === justPointed) classes.push('look');
     if (i === justPlaced) classes.push('pop');
     else if (completed.has(i)) {
