@@ -8,6 +8,8 @@
   const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   const PAUSE_ICON = 'M4 3h3v10H4zM9 3h3v10H9z';
   const PLAY_ICON = 'M4 2.5v11l9-5.5z';
+  const SHARE_ICON = $('share-icon').getAttribute('d');
+  const CHECK_ICON = 'M4 10.5l4 4 8-9';
 
   // ---- Storage ------------------------------------------------------------
 
@@ -26,10 +28,26 @@
         localStorage.setItem('sudoku.' + key, JSON.stringify(value));
       } catch { /* not remembered */ }
     },
+    // Only this game's keys: other pages on the same site share the storage.
+    clear() {
+      try {
+        for (const key of ['game', 'best', 'settings']) localStorage.removeItem('sudoku.' + key);
+      } catch { /* nothing was saved */ }
+    },
   };
 
+  // Opening the page with ?reset forgets everything saved. It is then dropped
+  // from the address so that reloading doesn't do it again.
+  const address = new URL(location.href);
+  const reset = address.searchParams.has('reset');
+  if (reset) {
+    store.clear();
+    address.searchParams.delete('reset');
+    history.replaceState(null, '', address.href);
+  }
+
   const best = store.get('best') || {};
-  const settings = { showMistakes: false, ...store.get('settings') };
+  const settings = { showMistakes: true, ...store.get('settings') };
 
   // ---- State --------------------------------------------------------------
 
@@ -129,9 +147,11 @@
     }
   }
 
+  const canErase = () => canPlay() && !game.puzzle[selected] &&
+    Boolean(game.values[selected] || game.notes[selected]);
+
   function erase() {
-    if (!canPlay() || game.puzzle[selected]) return;
-    if (!game.values[selected] && !game.notes[selected]) return;
+    if (!canErase()) return;
     commit(() => {
       game.values[selected] = 0;
       game.notes[selected] = 0;
@@ -155,14 +175,15 @@
     if (locked && !countLeft(locked)) locked = 0;
   }
 
+  const canFill = () => canPlay() &&
+    S.candidates(game.values).some((mask, i) => mask !== game.notes[i]);
+
   // Notes every digit that still fits in each empty cell, going by the digits
   // on the board. Replaces existing notes, as a single undoable step.
   function fillNotes() {
-    if (!canPlay()) return;
-    const all = S.candidates(game.values);
-    if (all.every((mask, i) => mask === game.notes[i])) return;
+    if (!canFill()) return;
     const hadNotes = game.notes.some(Boolean);
-    commit(() => { game.notes = all; });
+    commit(() => { game.notes = S.candidates(game.values); });
     if (!hintPlan) say(`Filled in all candidates.${hadNotes ? ' Undo brings back your own notes.' : ''}`);
   }
 
@@ -443,10 +464,11 @@
     });
 
     $('undo').disabled = !playable || !undoStack.length;
-    $('redo').disabled = !playable || !redoStack.length;
-    $('erase').disabled = $('notes').disabled = $('fill').disabled = $('hint').disabled = !playable;
+    $('erase').disabled = !canErase();
+    $('fill').disabled = !canFill();
+    for (const id of ['notes', 'mistakes', 'hint']) $(id).disabled = !playable;
     $('notes').setAttribute('aria-pressed', notesMode);
-    $('mistakes').checked = settings.showMistakes;
+    $('mistakes').setAttribute('aria-pressed', settings.showMistakes);
     $('difficulty').textContent = S.DIFFICULTIES[game.difficulty].label;
 
     $('pause').disabled = game.done;
@@ -534,6 +556,15 @@
     render();
   }
 
+  function toggleMistakes() {
+    settings.showMistakes = !settings.showMistakes;
+    store.set('settings', settings);
+    if (!hintPlan) {
+      say(settings.showMistakes ? 'Wrong digits are marked as you play.' : 'Only digits that clash are marked now.');
+    }
+    render();
+  }
+
   const dialogOpen = () => $('new-dialog').open || $('shared-dialog').open;
 
   function onKey(event) {
@@ -598,9 +629,10 @@
       window.prompt('Copy this link to share the puzzle:', url);
       return;
     }
-    $('share').textContent = 'Link copied';
+    if (!hintPlan) say('Link copied.');
+    $('share-icon').setAttribute('d', CHECK_ICON);
     clearTimeout(shareTimer);
-    shareTimer = setTimeout(() => { $('share').textContent = 'Share puzzle'; }, 2000);
+    shareTimer = setTimeout(() => $('share-icon').setAttribute('d', SHARE_ICON), 2000);
   }
 
   // Opens the puzzle in the address bar, if any. The code is then dropped from
@@ -655,7 +687,6 @@
   build();
   document.addEventListener('keydown', onKey);
   $('undo').addEventListener('click', undo);
-  $('redo').addEventListener('click', redo);
   $('erase').addEventListener('click', erase);
   $('notes').addEventListener('click', toggleNotes);
   $('fill').addEventListener('click', fillNotes);
@@ -672,11 +703,7 @@
   $('shared-dialog').addEventListener('close', () => {
     if ($('shared-dialog').returnValue === 'open') startGame(sharedPuzzle);
   });
-  $('mistakes').addEventListener('change', (event) => {
-    settings.showMistakes = event.target.checked;
-    store.set('settings', settings);
-    render();
-  });
+  $('mistakes').addEventListener('click', toggleMistakes);
 
   const saved = store.get('game');
   if (isValidSave(saved)) {
@@ -686,6 +713,7 @@
   } else {
     newGame('easy');
   }
+  if (reset) say('Saved game, best times and settings cleared.');
   openLink();
   window.addEventListener('hashchange', openLink);
 

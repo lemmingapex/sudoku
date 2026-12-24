@@ -111,7 +111,7 @@ button:disabled { cursor: default; opacity: 0.4; }
   .controls { grid-column: 2; grid-row: 2; }
 }
 
-.top { display: flex; align-items: center; gap: 8px; }
+.top { container-type: inline-size; display: flex; align-items: center; gap: 8px; }
 h1 { display: flex; gap: 2px; margin: 0; font-size: 1rem; font-weight: 700; line-height: 1; }
 h1 span {
   display: grid;
@@ -139,6 +139,26 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   font-variant-numeric: tabular-nums;
 }
 .timer svg { width: 16px; height: 16px; fill: var(--muted); }
+
+#share {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px; /* lines the icon up with the edge of the board */
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+
+/* Makes room for longer times next to a small board. */
+@container (max-width: 320px) {
+  h1 { font-size: 0.8rem; gap: 1px; }
+  .difficulty { font-size: 0.9rem; }
+  .timer { gap: 3px; }
+}
 
 /* ---- Board ---- */
 
@@ -247,7 +267,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 .won .message { color: var(--accent); font-weight: 650; }
 
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.actions svg {
+.actions svg, #share svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -259,9 +279,7 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
 #fill svg { stroke-width: 3; }
 .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
 
-.game-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-
-.actions button, .pad button, .levels button, .game-buttons button, #restart, #cancel {
+.actions button, .pad button, .levels button, #new, #restart, #cancel {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -292,17 +310,14 @@ h1 span:nth-child(even) { transform: rotate(3deg); }
   border-color: var(--accent);
   color: var(--on-accent);
 }
-.game-buttons .primary, .levels .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+#new, .levels .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 @media (hover: hover) {
   .actions button:not(:disabled):not([aria-pressed="true"]):hover,
   .pad button:not(:disabled):not([aria-pressed="true"]):hover,
-  .levels button:hover, #share:hover, #restart:hover, #cancel:hover { border-color: var(--accent); }
+  .levels button:hover, #restart:hover, #cancel:hover { border-color: var(--accent); }
   .primary:hover { filter: brightness(1.1); }
 }
-
-.toggle { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
-.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 
 .keys { color: var(--muted); font-size: 0.9rem; }
 .keys summary { cursor: pointer; }
